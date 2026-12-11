@@ -1,8 +1,8 @@
 # Project notes
 
 ## App
-Sonora — offline Android music player. Kotlin, Compose Material 3, Media3
-(`MediaSessionService` + ExoPlayer), Room, Hilt, Coil. Package `dev.freecode.sonora`.
+Lumina — offline Android music player. Kotlin, Compose Material 3, Media3
+(`MediaSessionService` + ExoPlayer), Room, Hilt, Coil. Package `com.lumina.music`.
 No `INTERNET` permission; artwork comes from embedded pictures or the MediaStore art provider.
 
 ## Architecture decisions
@@ -41,8 +41,8 @@ No `INTERNET` permission; artwork comes from embedded pictures or the MediaStore
   build; the APK is copied to `artifacts/` (21 MB).
 
 ## Verified
-- `assembleDebug` → BUILD SUCCESSFUL, APK 21 MB at `artifacts/sonora-debug.apk`.
-- `aapt2 dump badging`: package `dev.freecode.sonora`, minSdk 26, targetSdk 35,
+- `assembleDebug` → BUILD SUCCESSFUL, APK 21 MB at `artifacts/lumina-debug.apk`.
+- `aapt2 dump badging`: package `com.lumina.music`, minSdk 26, targetSdk 35,
   READ_MEDIA_AUDIO, READ_EXTERNAL_STORAGE (max 32), POST_NOTIFICATIONS,
   FOREGROUND_SERVICE(_MEDIA_PLAYBACK), WAKE_LOCK. No INTERNET permission.
 - `aapt2 dump xmltree`: launcher activity, `PlaybackService` with

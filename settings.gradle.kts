@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Sonora"
+rootProject.name = "Lumina"
 include(":app")

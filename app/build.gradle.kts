@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.freecode.sonora"
+    namespace = "com.lumina.music"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.freecode.sonora"
+        applicationId = "com.lumina.music"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

@@ -1,4 +1,4 @@
-# Sonora — local offline Android music player
+# Lumina — local offline Android music player
 
 Kotlin + Jetpack Compose (Material 3 / Material You, dynamic color) music player for
 local audio files. No network permission is requested; the library is built from
@@ -19,9 +19,9 @@ MediaStore and playback runs through a Media3 `MediaSessionService`.
 ## Project layout
 
 ```
-app/src/main/java/dev/freecode/sonora/
+app/src/main/java/dev/freecode/lumina/
 ├── MainActivity.kt            permission gate + theme entry
-├── SonoraApp.kt               @HiltAndroidApp, Coil image loader
+├── LuminaApp.kt               @HiltAndroidApp, Coil image loader
 ├── data/
 │   ├── model/Models.kt        Song, Album, Artist, Playlist, LibrarySort, RepeatMode
 │   ├── mediastore/            MediaStore query + runtime permission check
@@ -69,8 +69,8 @@ app/src/main/java/dev/freecode/sonora/
 ./gradlew installDebug         # to a connected device/emulator
 ```
 
-A verified build of the current source is included at `artifacts/sonora-debug.apk` (21 MB).
-Install it with `adb install artifacts/sonora-debug.apk`, or open the project in Android
+A verified build of the current source is included at `artifacts/lumina-debug.apk` (21 MB).
+Install it with `adb install artifacts/lumina-debug.apk`, or open the project in Android
 Studio and press Run.
 
 On machines with little free RAM the Gradle JVM can be OOM-killed while dexing. The repo's
