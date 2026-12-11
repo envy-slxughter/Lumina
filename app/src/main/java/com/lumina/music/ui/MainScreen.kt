@@ -1,0 +1,648 @@
+package com.lumina.music.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lumina.music.data.model.Album
+import com.lumina.music.data.model.Artist
+import com.lumina.music.data.model.Playlist
+import com.lumina.music.data.model.Song
+import com.lumina.music.data.settings.AppSettings
+import com.lumina.music.data.settings.ThemeStyle
+import com.lumina.music.ui.components.FloatingNavPill
+import com.lumina.music.ui.components.MiniPlayer
+import com.lumina.music.ui.components.NavItem
+import com.lumina.music.ui.components.NowPlayingHost
+import com.lumina.music.ui.motion.Motion
+import com.lumina.music.ui.screens.AlbumDetailScreen
+import com.lumina.music.ui.screens.AppIconScreen
+import com.lumina.music.ui.screens.ArtistDetailScreen
+import com.lumina.music.ui.screens.ConfirmDeleteDialog
+import com.lumina.music.ui.screens.EqualizerScreen
+import com.lumina.music.ui.screens.ExploreScreen
+import com.lumina.music.ui.screens.HomeScreen
+import com.lumina.music.ui.screens.LibraryHubScreen
+import com.lumina.music.ui.screens.MoreScreen
+import com.lumina.music.ui.screens.PlaylistDetailScreen
+import com.lumina.music.ui.screens.PlaylistNameDialog
+import com.lumina.music.ui.screens.PlaylistPickerSheet
+import com.lumina.music.ui.screens.QueueSheet
+import com.lumina.music.ui.screens.SearchScreen
+import com.lumina.music.ui.screens.SortBottomSheet
+import com.lumina.music.ui.screens.ThemeScreen
+import com.lumina.music.ui.util.rememberArtworkColors
+import com.lumina.music.ui.viewmodel.LibraryViewModel
+import com.lumina.music.ui.viewmodel.PlayerViewModel
+import kotlinx.coroutines.launch
+
+private enum class Section(val label: String) {
+    HOME("Home"),
+    EXPLORE("Explore"),
+    LIBRARY("Library"),
+    MORE("More"),
+}
+
+private sealed interface DetailRoute {
+    data class AlbumDetail(val id: Long) : DetailRoute
+    data class ArtistDetail(val id: Long) : DetailRoute
+    data class PlaylistDetail(val id: Long) : DetailRoute
+}
+
+private sealed interface SettingsRoute {
+    data object Theme : SettingsRoute
+    data object Icons : SettingsRoute
+    data object Equalizer : SettingsRoute
+}
+
+@Composable
+fun MainScreen(
+    settings: AppSettings,
+    onThemeStyle: (ThemeStyle) -> Unit,
+    onDynamicColor: (Boolean) -> Unit,
+    onEqEnabled: (Boolean) -> Unit,
+    onEqPreset: (String) -> Unit,
+    onEqKnobs: (Int, Int, Int) -> Unit,
+    onAppIcon: (String) -> Unit,
+) {
+    val libraryViewModel: LibraryViewModel = hiltViewModel()
+    val playerViewModel: PlayerViewModel = hiltViewModel()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val uiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
+    val playerState by playerViewModel.playerState.collectAsStateWithLifecycle()
+    val currentSong by playerViewModel.currentSong.collectAsStateWithLifecycle()
+    val lyrics by playerViewModel.lyrics.collectAsStateWithLifecycle()
+    val lyricsLoading by playerViewModel.lyricsLoading.collectAsStateWithLifecycle()
+    val isFavorite by playerViewModel.isFavorite.collectAsStateWithLifecycle()
+    val playCount by playerViewModel.currentPlayCount.collectAsStateWithLifecycle()
+    val palette = rememberArtworkColors(playerState.artworkUri)
+
+    var sectionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var libraryTab by rememberSaveable { mutableIntStateOf(0) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<DetailRoute?>(null) }
+    var settingsRoute by remember { mutableStateOf<SettingsRoute?>(null) }
+    var showSortSheet by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
+    var pickerSong by remember { mutableStateOf<Song?>(null) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var createForSong by remember { mutableStateOf<Song?>(null) }
+    var renameTarget by remember { mutableStateOf<Playlist?>(null) }
+    var deleteTarget by remember { mutableStateOf<Playlist?>(null) }
+
+    val morph = remember { Animatable(0f) }
+    val morphStarted by remember { derivedStateOf { morph.value > 0.012f } }
+    val screenHeightPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }
+
+    fun settle(expand: Boolean) {
+        scope.launch {
+            morph.animateTo(
+                targetValue = if (expand) 1f else 0f,
+                animationSpec = spring(
+                    dampingRatio = Motion.SETTLE_DAMPING,
+                    stiffness = Motion.SETTLE_STIFFNESS,
+                ),
+            )
+        }
+    }
+
+    fun dragBy(deltaPx: Float) {
+        scope.launch {
+            val next = (morph.value - deltaPx / screenHeightPx).coerceIn(0f, 1f)
+            morph.snapTo(next)
+        }
+    }
+
+    PredictiveBackHandler(enabled = morphStarted) { events ->
+        try {
+            events.collect { event -> morph.snapTo((1f - event.progress).coerceIn(0f, 1f)) }
+            morph.animateTo(0f, spring(Motion.SETTLE_DAMPING, Motion.SETTLE_STIFFNESS))
+        } finally {
+            if (morph.value > 0.02f) settle(false)
+        }
+    }
+
+    BackHandler(enabled = settingsRoute != null && !morphStarted) { settingsRoute = null }
+    BackHandler(enabled = detail != null && !morphStarted) { detail = null }
+    BackHandler(enabled = showSearch && !morphStarted) { showSearch = false }
+
+    val playSongs: (List<Song>, Int) -> Unit = { songs, index ->
+        if (songs.isNotEmpty()) playerViewModel.play(songs, index)
+    }
+    val shuffleSongs: (List<Song>) -> Unit = { songs ->
+        if (songs.isNotEmpty()) {
+            playerViewModel.play(songs.shuffled(), 0)
+            if (!playerState.shuffle) playerViewModel.toggleShuffle()
+        }
+    }
+    val openAlbum: (Album) -> Unit = { album ->
+        detail = DetailRoute.AlbumDetail(album.id)
+        showSearch = false
+    }
+    val openArtist: (Artist) -> Unit = { artist ->
+        detail = DetailRoute.ArtistDetail(artist.id)
+        showSearch = false
+    }
+    val openPlaylist: (Playlist) -> Unit = { playlist ->
+        detail = DetailRoute.PlaylistDetail(playlist.id)
+        showSearch = false
+    }
+    val onFavorite: (Song) -> Unit = { libraryViewModel.toggleFavorite(it.id) }
+    val onPlayNext: (Song) -> Unit = { playerViewModel.playNext(it) }
+    val onAddToQueue: (Song) -> Unit = { playerViewModel.addToQueue(listOf(it)) }
+    val onAddToPlaylist: (Song) -> Unit = { pickerSong = it }
+
+    val navItems = listOf(
+        NavItem("Home", Icons.Rounded.Home),
+        NavItem("Explore", Icons.Rounded.Explore),
+        NavItem("Search", Icons.Rounded.Search),
+        NavItem("Library", Icons.Rounded.LibraryMusic),
+        NavItem("More", Icons.Rounded.MoreHoriz),
+    )
+    val selectedNav = when (Section.entries[sectionIndex]) {
+        Section.HOME -> 0
+        Section.EXPLORE -> 1
+        Section.LIBRARY -> 3
+        Section.MORE -> 4
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // Section content sits above the floating dock.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = 8.dp),
+        ) {
+            AnimatedContent(
+                targetState = sectionIndex,
+                transitionSpec = {
+                    (fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 24 }) togetherWith
+                        fadeOut(tween(140))
+                },
+                label = "section",
+            ) { index ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    when (Section.entries[index]) {
+                        Section.HOME -> HomeScreen(
+                            state = uiState,
+                            onSongClick = playSongs,
+                            onShuffleAll = { shuffleSongs(uiState.songs) },
+                            onPlayPlaylist = { playlist ->
+                                if (playlist.isSmart) {
+                                    shuffleSongs(uiState.songsFor(playlist))
+                                } else {
+                                    openPlaylist(playlist)
+                                }
+                            },
+                            onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
+                            onFavorite = onFavorite,
+                            onPlayNext = onPlayNext,
+                            onAddToQueue = onAddToQueue,
+                            onAddToPlaylist = onAddToPlaylist,
+                        )
+                        Section.EXPLORE -> ExploreScreen(
+                            state = uiState,
+                            onPlayStation = { songs, title ->
+                                shuffleSongs(songs)
+                                Toast.makeText(context, "Playing $title", Toast.LENGTH_SHORT).show()
+                            },
+                            onArtistClick = openArtist,
+                            onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
+                        )
+                        Section.LIBRARY -> LibraryHubScreen(
+                            state = uiState,
+                            onSongClick = playSongs,
+                            onFavoriteClick = onFavorite,
+                            onPlayNext = onPlayNext,
+                            onAddToQueue = onAddToQueue,
+                            onAddToPlaylist = onAddToPlaylist,
+                            onAlbumClick = openAlbum,
+                            onArtistClick = openArtist,
+                            onPlaylistClick = openPlaylist,
+                            onCreatePlaylist = {
+                                createForSong = null
+                                showCreatePlaylist = true
+                            },
+                            onSearchClick = { showSearch = true },
+                            onSortClick = { showSortSheet = true },
+                            onSettingsClick = { sectionIndex = Section.MORE.ordinal },
+                            onRefresh = libraryViewModel::refresh,
+                        )
+                        Section.MORE -> MoreScreen(
+                            settings = settings,
+                            library = uiState,
+                            onOpenEqualizer = { settingsRoute = SettingsRoute.Equalizer },
+                            onOpenTheme = { settingsRoute = SettingsRoute.Theme },
+                            onOpenIcons = { settingsRoute = SettingsRoute.Icons },
+                            onRefreshLibrary = libraryViewModel::refresh,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Floating dock: mini-player pill stacked over the navigation pill.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .graphicsLayer { alpha = (1f - morph.value * 3f).coerceIn(0f, 1f) },
+        ) {
+            if (playerState.hasTrack) {
+                MiniPlayer(
+                    state = playerState,
+                    onExpand = { settle(true) },
+                    onPlayPause = playerViewModel::togglePlayPause,
+                    onNext = playerViewModel::next,
+                    onPrevious = playerViewModel::previous,
+                    palette = palette,
+                    onDragUp = { delta -> dragBy(delta) },
+                    onDragFinished = { settle(morph.value > 0.3f) },
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+            FloatingNavPill(
+                items = navItems,
+                selected = selectedNav,
+                onSelect = { index ->
+                    when (index) {
+                        2 -> showSearch = true
+                        3 -> sectionIndex = Section.LIBRARY.ordinal
+                        4 -> sectionIndex = Section.MORE.ordinal
+                        else -> sectionIndex = if (index == 0) Section.HOME.ordinal else Section.EXPLORE.ordinal
+                    }
+                },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showSearch,
+            enter = slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(220)),
+            exit = slideOutHorizontally(tween(240)) { it / 4 } + fadeOut(tween(160)),
+        ) {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.statusBarsPadding()) {
+                    SearchScreen(
+                        query = uiState.query,
+                        onQueryChange = libraryViewModel::setQuery,
+                        results = remember(uiState.query, uiState.songs, uiState.albums, uiState.artists) {
+                            uiState.search(uiState.query)
+                        },
+                        isFavorite = uiState::isFavorite,
+                        isCurrentSong = { it == playerState.currentSongId },
+                        onBack = { showSearch = false },
+                        onSongClick = playSongs,
+                        onAlbumClick = openAlbum,
+                        onArtistClick = openArtist,
+                        onFavorite = onFavorite,
+                        onPlayNext = onPlayNext,
+                        onAddToQueue = onAddToQueue,
+                        onAddToPlaylist = onAddToPlaylist,
+                    )
+                }
+            }
+        }
+
+        AnimatedContent(
+            targetState = detail,
+            transitionSpec = {
+                (slideInHorizontally(tween(320)) { it / 4 } + fadeIn(tween(240))) togetherWith
+                    (slideOutHorizontally(tween(240)) { -it / 6 } + fadeOut(tween(180)))
+            },
+            label = "detail",
+        ) { route ->
+            if (route == null) {
+                Box(Modifier.fillMaxSize())
+            } else {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.statusBarsPadding()) {
+                        when (route) {
+                            is DetailRoute.AlbumDetail -> {
+                                val album = uiState.albums.firstOrNull { it.id == route.id }
+                                if (album != null) {
+                                    AlbumDetailScreen(
+                                        album = album,
+                                        isFavorite = uiState::isFavorite,
+                                        isCurrentSong = { it == playerState.currentSongId },
+                                        onBack = { detail = null },
+                                        onPlay = playSongs,
+                                        onShuffle = shuffleSongs,
+                                        onFavorite = onFavorite,
+                                        onPlayNext = onPlayNext,
+                                        onAddToQueue = onAddToQueue,
+                                        onAddToPlaylist = onAddToPlaylist,
+                                    )
+                                } else {
+                                    LaunchedEffect(route.id) { detail = null }
+                                }
+                            }
+                            is DetailRoute.ArtistDetail -> {
+                                val artist = uiState.artists.firstOrNull { it.id == route.id }
+                                if (artist != null) {
+                                    ArtistDetailScreen(
+                                        artist = artist,
+                                        isFavorite = uiState::isFavorite,
+                                        isCurrentSong = { it == playerState.currentSongId },
+                                        onBack = { detail = null },
+                                        onPlay = playSongs,
+                                        onShuffle = shuffleSongs,
+                                        onAlbumClick = openAlbum,
+                                        onFavorite = onFavorite,
+                                        onPlayNext = onPlayNext,
+                                        onAddToQueue = onAddToQueue,
+                                        onAddToPlaylist = onAddToPlaylist,
+                                    )
+                                } else {
+                                    LaunchedEffect(route.id) { detail = null }
+                                }
+                            }
+                            is DetailRoute.PlaylistDetail -> {
+                                val playlist = uiState.playlists.firstOrNull { it.id == route.id }
+                                if (playlist != null) {
+                                    PlaylistDetailHost(
+                                        playlist = playlist,
+                                        uiState = uiState,
+                                        libraryViewModel = libraryViewModel,
+                                        currentSongId = playerState.currentSongId,
+                                        onBack = { detail = null },
+                                        onPlay = playSongs,
+                                        onShuffle = shuffleSongs,
+                                        onFavorite = onFavorite,
+                                        onPlayNext = onPlayNext,
+                                        onAddToQueue = onAddToQueue,
+                                        onAddToPlaylist = onAddToPlaylist,
+                                        onRename = { renameTarget = playlist },
+                                        onDelete = { deleteTarget = playlist },
+                                    )
+                                } else {
+                                    LaunchedEffect(route.id) { detail = null }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = settingsRoute != null,
+            enter = slideInVertically(tween(320)) { it / 8 } + fadeIn(tween(220)),
+            exit = slideOutVertically(tween(220)) { it / 10 } + fadeOut(tween(150)),
+        ) {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                when (settingsRoute) {
+                    SettingsRoute.Theme -> ThemeScreen(
+                        settings = settings,
+                        onBack = { settingsRoute = null },
+                        onThemeStyle = onThemeStyle,
+                        onDynamicColor = onDynamicColor,
+                    )
+                    SettingsRoute.Icons -> AppIconScreen(
+                        settings = settings,
+                        onBack = { settingsRoute = null },
+                        onIconSelected = onAppIcon,
+                    )
+                    SettingsRoute.Equalizer -> EqualizerScreen(
+                        settings = settings,
+                        onBack = { settingsRoute = null },
+                        onEnabledChange = onEqEnabled,
+                        onPresetSelected = onEqPreset,
+                        onKnobsSaved = onEqKnobs,
+                    )
+                    null -> Box(Modifier.fillMaxSize())
+                }
+            }
+        }
+
+        NowPlayingHost(
+            progress = morph.value,
+            state = playerState,
+            song = currentSong,
+            lyrics = lyrics,
+            lyricsLoading = lyricsLoading,
+            isFavorite = isFavorite,
+            playCount = playCount,
+            palette = palette,
+            volume = playerState.volume,
+            onVolumeChange = playerViewModel::setVolume,
+            onCollapse = { settle(false) },
+            onPlayPause = playerViewModel::togglePlayPause,
+            onNext = playerViewModel::next,
+            onPrevious = playerViewModel::previous,
+            onSeek = playerViewModel::seekToFraction,
+            onShuffle = playerViewModel::toggleShuffle,
+            onRepeat = playerViewModel::cycleRepeat,
+            onToggleFavorite = playerViewModel::toggleFavorite,
+            onOpenQueue = { showQueue = true },
+            onSleepTimer = { minutes ->
+                playerViewModel.setSleepTimer(minutes)
+                val message = when (minutes) {
+                    -1 -> "Pausing at the end of this track"
+                    0 -> "Sleep timer off"
+                    else -> "Sleeping in $minutes minutes"
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            },
+            onSeekToLyric = playerViewModel::seekTo,
+            onDislike = playerViewModel::next,
+            onAddToPlaylist = { currentSong?.let { pickerSong = it } },
+            onDragCollapse = { delta -> dragBy(delta) },
+            onDragCollapseFinished = { settle(morph.value > 0.55f) },
+        )
+    }
+
+    if (showSortSheet) {
+        SortBottomSheet(
+            current = uiState.sort,
+            onSelect = {
+                libraryViewModel.setSort(it)
+                showSortSheet = false
+            },
+            onDismiss = { showSortSheet = false },
+        )
+    }
+    if (showQueue) {
+        QueueSheet(
+            queue = playerState.queue,
+            currentIndex = playerState.currentIndex,
+            isFavorite = isFavorite,
+            shuffle = playerState.shuffle,
+            repeatMode = playerState.repeatMode,
+            onToggleFavorite = playerViewModel::toggleFavorite,
+            onShuffle = playerViewModel::toggleShuffle,
+            onRepeat = playerViewModel::cycleRepeat,
+            onRadio = {
+                shuffleSongs(uiState.songs)
+                showQueue = false
+            },
+            onDismiss = { showQueue = false },
+            onPlayItem = { index -> playerViewModel.playQueueItem(index) },
+            onMove = { from, to -> playerViewModel.moveQueueItem(from, to) },
+            onRemove = { index -> playerViewModel.removeQueueItem(index) },
+        )
+    }
+    pickerSong?.let { song ->
+        PlaylistPickerSheet(
+            playlists = uiState.playlists,
+            onSelect = { playlist ->
+                libraryViewModel.addToPlaylist(playlist.id, song.id)
+                pickerSong = null
+                Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
+            },
+            onCreateNew = {
+                pickerSong = null
+                createForSong = song
+                showCreatePlaylist = true
+            },
+            onDismiss = { pickerSong = null },
+        )
+    }
+    if (showCreatePlaylist) {
+        PlaylistNameDialog(
+            title = "New playlist",
+            confirmLabel = "Create",
+            onConfirm = { name ->
+                val song = createForSong
+                libraryViewModel.createPlaylist(name) { newId ->
+                    song?.let { libraryViewModel.addToPlaylist(newId, it.id) }
+                }
+                showCreatePlaylist = false
+                createForSong = null
+            },
+            onDismiss = {
+                showCreatePlaylist = false
+                createForSong = null
+            },
+        )
+    }
+    renameTarget?.let { playlist ->
+        PlaylistNameDialog(
+            title = "Rename playlist",
+            initialName = playlist.name,
+            confirmLabel = "Rename",
+            onConfirm = { name ->
+                libraryViewModel.renamePlaylist(playlist.id, name)
+                renameTarget = null
+            },
+            onDismiss = { renameTarget = null },
+        )
+    }
+    deleteTarget?.let { playlist ->
+        ConfirmDeleteDialog(
+            playlistName = playlist.name,
+            onConfirm = {
+                libraryViewModel.deletePlaylist(playlist.id)
+                if (detail == DetailRoute.PlaylistDetail(playlist.id)) detail = null
+                deleteTarget = null
+            },
+            onDismiss = { deleteTarget = null },
+        )
+    }
+}
+
+@Composable
+private fun PlaylistDetailHost(
+    playlist: Playlist,
+    uiState: com.lumina.music.ui.viewmodel.LibraryUiState,
+    libraryViewModel: LibraryViewModel,
+    currentSongId: Long?,
+    onBack: () -> Unit,
+    onPlay: (List<Song>, Int) -> Unit,
+    onShuffle: (List<Song>) -> Unit,
+    onFavorite: (Song) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
+    onAddToPlaylist: (Song) -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val songs = if (playlist.isSmart) {
+        uiState.songsFor(playlist)
+    } else {
+        val flow = remember(playlist.id) { libraryViewModel.playlistSongs(playlist.id) }
+        flow.collectAsStateWithLifecycle(initialValue = emptyList()).value
+    }
+
+    PlaylistDetailScreen(
+        playlist = playlist,
+        songs = songs,
+        isFavorite = uiState::isFavorite,
+        isCurrentSong = { it == currentSongId },
+        onBack = onBack,
+        onPlay = onPlay,
+        onShuffle = onShuffle,
+        onFavorite = onFavorite,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
+        onRemoveFromPlaylist = if (playlist.isSmart) {
+            null
+        } else {
+            { song -> libraryViewModel.removeFromPlaylist(playlist.id, song.id) }
+        },
+        onRename = if (playlist.isSmart) null else onRename,
+        onDelete = if (playlist.isSmart) null else onDelete,
+    )
+}

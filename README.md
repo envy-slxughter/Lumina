@@ -19,7 +19,7 @@ MediaStore and playback runs through a Media3 `MediaSessionService`.
 ## Project layout
 
 ```
-app/src/main/java/dev/freecode/lumina/
+app/src/main/java/com/lumina/music/
 ├── MainActivity.kt            permission gate + theme entry
 ├── LuminaApp.kt               @HiltAndroidApp, Coil image loader
 ├── data/
