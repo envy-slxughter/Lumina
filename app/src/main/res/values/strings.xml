@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sonora</string>
+    <string name="notification_channel_playback">Playback</string>
+    <string name="permission_title">Your music, your library</string>
+    <string name="permission_body">Sonora reads audio files on this device to build your library. Nothing leaves your phone and no network permission is requested.</string>
+    <string name="permission_grant">Allow access to audio</string>
+    <string name="permission_denied">Audio access is required to show your songs. You can enable it in Settings.</string>
+    <string name="open_settings">Open settings</string>
+</resources>
