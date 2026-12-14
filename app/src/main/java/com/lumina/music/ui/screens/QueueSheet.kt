@@ -250,6 +250,7 @@ fun QueueSheet(
                 itemsIndexed(
                     items = queue,
                     key = { index, _ -> itemKeys[index] },
+                    contentType = { _, _ -> "queue-row" },
                 ) { index, item ->
                     val dragging = dragIndex == index
                     val isTarget = dragIndex != null && targetIndex == index && !dragging

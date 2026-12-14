@@ -87,7 +87,3 @@ compilation; raise `-Xmx` if you have memory to spare.
   encoder delay metadata.
 - Sort by "album" in the Songs tab groups consecutive tracks, but is a flat list (no sticky
   album headers yet).
-
-
-  under the GNU GENERAL PUBLIC LICENSE 3.0
-

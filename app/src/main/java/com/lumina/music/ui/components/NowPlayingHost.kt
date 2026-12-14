@@ -1,8 +1,9 @@
 package com.lumina.music.ui.components
 
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,15 +18,17 @@ import com.lumina.music.data.lyrics.Lyrics
 import com.lumina.music.data.model.Song
 import com.lumina.music.playback.PlayerUiState
 import com.lumina.music.ui.screens.NowPlayingScreen
-import com.lumina.music.ui.util.ArtworkColors
+import com.lumina.music.ui.util.AudioInfo
+import com.lumina.music.ui.util.TonalColors
+import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Drives the mini-player → full Now Playing container transform.
+ * Container transform between the mini-player and the full Now Playing sheet.
  *
- * [progress] is 0 when docked and 1 when fully open. It is written directly by the drag
- * handle on the mini pill and by predictive back, so the sheet tracks the finger. The
- * screen rises, scales up and un-rounds as it grows, while the scrim deepens and swallows
- * touches so the library cannot be tapped through it.
+ * [progress] is 0 docked, 1 open. It is driven by a single [Animatable] in the shell, so a
+ * finger drag, a tap-to-open, and Predictive Back all feed the same spring and can
+ * interrupt each other without a jump.
  */
 @Composable
 fun NowPlayingHost(
@@ -35,10 +38,9 @@ fun NowPlayingHost(
     lyrics: Lyrics,
     lyricsLoading: Boolean,
     isFavorite: Boolean,
-    playCount: Int,
-    palette: ArtworkColors?,
-    volume: Float,
-    onVolumeChange: (Float) -> Unit,
+    palette: TonalColors,
+    position: StateFlow<Long>,
+    audioInfo: AudioInfo?,
     onCollapse: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -50,8 +52,12 @@ fun NowPlayingHost(
     onOpenQueue: () -> Unit,
     onSleepTimer: (Int) -> Unit,
     onSeekToLyric: (Long) -> Unit,
-    onDislike: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onSpeedChange: (speed: Float, pitch: Float) -> Unit,
+    playPauseShape: String = com.lumina.music.data.settings.PlayPauseShapes.SCALLOP,
+    animationSpeed: Float = 1f,
+    lyricsAlignment: String = com.lumina.music.data.settings.LyricsAlignment.CENTER,
+    lyricsFontScale: Float = 1f,
     onDragCollapse: (Float) -> Unit,
     onDragCollapseFinished: () -> Unit,
     modifier: Modifier = Modifier,
@@ -59,12 +65,12 @@ fun NowPlayingHost(
     val p = progress.coerceIn(0f, 1f)
     if (p <= 0.002f || !state.hasTrack) return
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val radius = lerp(28.dp, 0.dp, p)
+    Box(modifier.fillMaxSize()) {
+        // Scrim swallows touches so the library behind cannot be tapped through the sheet.
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f * p))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f * p))
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -77,13 +83,13 @@ fun NowPlayingHost(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = ((p - 0.12f) / 0.88f).coerceIn(0f, 1f)
-                    val scale = 0.94f + 0.06f * p
+                    alpha = ((p - 0.1f) / 0.9f).coerceIn(0f, 1f)
+                    val scale = 0.945f + 0.055f * p
                     scaleX = scale
                     scaleY = scale
-                    translationY = (1f - p) * 60.dp.toPx()
+                    translationY = (1f - p) * 56.dp.toPx()
                 }
-                .clip(RoundedCornerShape(radius)),
+                .clip(RoundedCornerShape(lerp(28.dp, 0.dp, p))),
         ) {
             NowPlayingScreen(
                 state = state,
@@ -91,8 +97,9 @@ fun NowPlayingHost(
                 lyrics = lyrics,
                 lyricsLoading = lyricsLoading,
                 isFavorite = isFavorite,
-                playCount = playCount,
                 palette = palette,
+                position = position,
+                audioInfo = audioInfo,
                 onCollapse = onCollapse,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
@@ -104,13 +111,31 @@ fun NowPlayingHost(
                 onOpenQueue = onOpenQueue,
                 onSleepTimer = onSleepTimer,
                 onSeekToLyric = onSeekToLyric,
-                onDislike = onDislike,
                 onAddToPlaylist = onAddToPlaylist,
-                volume = volume,
-                onVolumeChange = onVolumeChange,
-                onDragCollapse = onDragCollapse,
-                onDragCollapseFinished = onDragCollapseFinished,
+                onSpeedChange = onSpeedChange,
+                playPauseShape = playPauseShape,
+                animationSpeed = animationSpeed,
+                lyricsAlignment = lyricsAlignment,
+                lyricsFontScale = lyricsFontScale,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        var total = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragEnd = { onDragCollapseFinished() },
+                            onDragCancel = { onDragCollapseFinished() },
+                            onVerticalDrag = { change, amount ->
+                                change.consume()
+                                total += amount
+                                if (amount > 0f) onDragCollapse(amount)
+                            },
+                        )
+                    },
             )
         }
     }
 }
+
+/** Spring used when the sheet settles open or closed. */
+val SheetSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 380f)

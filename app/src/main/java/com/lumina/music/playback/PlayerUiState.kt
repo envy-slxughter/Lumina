@@ -47,6 +47,8 @@ data class PlayerUiState(
     val currentIndex: Int = -1,
     val sleepTimerEndsAt: Long? = null,
     val volume: Float = 1f,
+    val speed: Float = 1f,
+    val pitch: Float = 1f,
 ) {
     val hasTrack: Boolean get() = currentSongId != null
 }

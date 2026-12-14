@@ -124,7 +124,11 @@ fun HomeScreen(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    itemsIndexed(recent, key = { _, song -> "recent-${song.id}" }) { index, song ->
+                    itemsIndexed(
+                        items = recent,
+                        key = { _, song -> "recent-${song.id}" },
+                        contentType = { _, _ -> "recent" },
+                    ) { index, song ->
                         Column(
                             modifier = Modifier
                                 .width(132.dp)
@@ -158,7 +162,11 @@ fun HomeScreen(
 
         if (onRepeat.isNotEmpty()) {
             item { SectionHeader("On repeat", "Most played on this device") }
-            itemsIndexed(onRepeat, key = { _, song -> "repeat-${song.id}" }) { index, song ->
+            itemsIndexed(
+                items = onRepeat,
+                key = { _, song -> "repeat-${song.id}" },
+                contentType = { _, _ -> "song" },
+            ) { index, song ->
                 SongRow(
                     song = song,
                     isFavorite = state.isFavorite(song.id),
@@ -179,7 +187,11 @@ fun HomeScreen(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(playlists, key = { "home-playlist-${it.id}" }) { playlist ->
+                    items(
+                        items = playlists,
+                        key = { "home-playlist-${it.id}" },
+                        contentType = { "playlist" },
+                    ) { playlist ->
                         PlaylistTile(playlist = playlist, onClick = { onPlayPlaylist(playlist) })
                     }
                 }
@@ -237,13 +249,16 @@ private fun HeroAction(
 
 @Composable
 private fun PlaylistTile(playlist: Playlist, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    // Tonal containers, never saturated primary: the label on top must stay readable in
+    // light, dark and AMOLED alike.
     val brush = when {
         playlist.name.contains("Fav", true) ->
-            Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))
+            Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer))
         playlist.isSmart ->
-            Brush.linearGradient(listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary))
+            Brush.linearGradient(listOf(scheme.tertiaryContainer, scheme.secondaryContainer))
         else ->
-            Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer))
+            Brush.linearGradient(listOf(scheme.primaryContainer, scheme.secondaryContainer))
     }
     Box(
         Modifier
@@ -257,20 +272,20 @@ private fun PlaylistTile(playlist: Playlist, onClick: () -> Unit) {
             Text(
                 playlist.name,
                 style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 pluralize(playlist.trackCount, "song"),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
             )
         }
         Icon(
             if (playlist.name.contains("Fav", true)) Icons.Rounded.Favorite else Icons.Rounded.Star,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .size(18.dp),
@@ -329,7 +344,11 @@ fun ExploreScreen(
                 )
             }
         }
-        items(stations, key = { it.title }) { station ->
+        items(
+            items = stations,
+            key = { it.title },
+            contentType = { "station" },
+        ) { station ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -392,7 +411,11 @@ fun ExploreScreen(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(artists, key = { "explore-artist-${it.id}" }) { artist ->
+                    items(
+                        items = artists,
+                        key = { "explore-artist-${it.id}" },
+                        contentType = { "artist" },
+                    ) { artist ->
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier

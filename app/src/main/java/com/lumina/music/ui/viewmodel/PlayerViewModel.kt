@@ -9,6 +9,10 @@ import com.lumina.music.data.model.Song
 import com.lumina.music.data.repository.MusicRepository
 import com.lumina.music.playback.PlaybackConnection
 import com.lumina.music.playback.PlayerUiState
+import com.lumina.music.ui.util.AudioInfo
+import com.lumina.music.ui.util.AudioInfoReader
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +29,13 @@ class PlayerViewModel @Inject constructor(
     private val playback: PlaybackConnection,
     private val musicRepository: MusicRepository,
     private val lyricsRepository: LyricsRepository,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     val playerState: StateFlow<PlayerUiState> = playback.state
+
+    /** Leaf-only playback head. Screens must not read this outside a progress composable. */
+    val position: StateFlow<Long> = playback.position
 
     private val _currentSong = MutableStateFlow<Song?>(null)
     val currentSong: StateFlow<Song?> = _currentSong.asStateFlow()
@@ -37,6 +45,9 @@ class PlayerViewModel @Inject constructor(
 
     private val _lyricsLoading = MutableStateFlow(false)
     val lyricsLoading: StateFlow<Boolean> = _lyricsLoading.asStateFlow()
+
+    private val _audioInfo = MutableStateFlow<AudioInfo?>(null)
+    val audioInfo: StateFlow<AudioInfo?> = _audioInfo.asStateFlow()
 
     val isFavorite: StateFlow<Boolean> = combine(
         playerState.map { it.currentSongId }.distinctUntilChanged(),
@@ -58,7 +69,9 @@ class PlayerViewModel @Inject constructor(
                 val song = songId?.let { musicRepository.song(it) }
                 _currentSong.value = song
                 _lyrics.value = Lyrics.Empty
+                _audioInfo.value = song?.let { AudioInfoReader.cached(it.id) }
                 if (song != null) {
+                    _audioInfo.value = AudioInfoReader.read(appContext, song)
                     _lyricsLoading.value = true
                     _lyrics.value = runCatching { lyricsRepository.lyricsFor(song) }
                         .getOrDefault(Lyrics.Empty)
@@ -90,6 +103,7 @@ class PlayerViewModel @Inject constructor(
     fun playNext(song: Song) = playback.playNext(song)
     fun setSleepTimer(minutes: Int) = playback.setSleepTimer(minutes)
     fun setVolume(volume: Float) = playback.setVolume(volume)
+    fun setPlaybackParameters(speed: Float, pitch: Float) = playback.setPlaybackParameters(speed, pitch)
 
     fun toggleFavorite() {
         val songId = playerState.value.currentSongId ?: return

@@ -67,7 +67,11 @@ fun AlbumArt(
     val request = remember(model, context) {
         ImageRequest.Builder(context)
             .data(model)
-            .crossfade(320)
+            // Decode at art size, never at full screen resolution.
+            .size(512, 512)
+            .memoryCacheKey("art-$model")
+            .diskCacheKey("art-$model")
+            .crossfade(180)
             .build()
     }
     SubcomposeAsyncImage(
@@ -147,9 +151,9 @@ fun PlaylistCover(
             imageVector = icon,
             contentDescription = null,
             tint = if (playlist.kind == PlaylistKind.USER) {
-                scheme.onPrimaryContainer.copy(alpha = 0.7f)
+                scheme.onPrimaryContainer.copy(alpha = 0.75f)
             } else {
-                Color.White.copy(alpha = 0.9f)
+                scheme.onPrimary
             },
             modifier = Modifier.fillMaxSize(0.36f),
         )

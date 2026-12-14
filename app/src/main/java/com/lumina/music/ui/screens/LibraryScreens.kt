@@ -169,7 +169,11 @@ fun SongsScreen(
                     )
                 }
             }
-            itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+            itemsIndexed(
+                items = songs,
+                key = { _, song -> song.id },
+                contentType = { _, _ -> "song" },
+            ) { index, song ->
                 SongRow(
                     song = song,
                     isFavorite = state.isFavorite(song.id),
@@ -282,7 +286,11 @@ fun AlbumsScreen(
                 )
             }
         }
-        items(state.albums, key = { it.id }) { album ->
+        items(
+            items = state.albums,
+            key = { it.id },
+            contentType = { "album" },
+        ) { album ->
             AlbumCard(album = album, onClick = { onAlbumClick(album) })
         }
     }
@@ -347,7 +355,11 @@ fun ArtistsScreen(
                 )
             }
         }
-        itemsIndexed(state.artists, key = { _, artist -> artist.id }) { index, artist ->
+        itemsIndexed(
+            items = state.artists,
+            key = { _, artist -> artist.id },
+            contentType = { _, _ -> "artist" },
+        ) { index, artist ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -407,7 +419,11 @@ fun PlaylistsScreen(
                 onRefreshClick = onRefresh,
             )
         }
-        items(smart, key = { it.id }) { playlist ->
+        items(
+            items = smart,
+            key = { it.id },
+            contentType = { "playlist" },
+        ) { playlist ->
             PlaylistRow(playlist = playlist, onClick = { onPlaylistClick(playlist) })
         }
         item {
@@ -437,7 +453,11 @@ fun PlaylistsScreen(
                 )
             }
         }
-        items(custom, key = { it.id }) { playlist ->
+        items(
+            items = custom,
+            key = { it.id },
+            contentType = { "playlist" },
+        ) { playlist ->
             PlaylistRow(playlist = playlist, onClick = { onPlaylistClick(playlist) })
         }
     }

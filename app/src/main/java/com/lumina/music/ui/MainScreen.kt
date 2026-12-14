@@ -16,19 +16,22 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
@@ -57,12 +60,14 @@ import com.lumina.music.data.model.Artist
 import com.lumina.music.data.model.Playlist
 import com.lumina.music.data.model.Song
 import com.lumina.music.data.settings.AppSettings
+import com.lumina.music.data.settings.LyricsAlignment
+import com.lumina.music.data.settings.PlayPauseShapes
 import com.lumina.music.data.settings.ThemeStyle
 import com.lumina.music.ui.components.FloatingNavPill
 import com.lumina.music.ui.components.MiniPlayer
 import com.lumina.music.ui.components.NavItem
 import com.lumina.music.ui.components.NowPlayingHost
-import com.lumina.music.ui.motion.Motion
+import com.lumina.music.ui.components.SheetSpring
 import com.lumina.music.ui.screens.AlbumDetailScreen
 import com.lumina.music.ui.screens.AppIconScreen
 import com.lumina.music.ui.screens.ArtistDetailScreen
@@ -78,8 +83,8 @@ import com.lumina.music.ui.screens.PlaylistPickerSheet
 import com.lumina.music.ui.screens.QueueSheet
 import com.lumina.music.ui.screens.SearchScreen
 import com.lumina.music.ui.screens.SortBottomSheet
-import com.lumina.music.ui.screens.ThemeScreen
-import com.lumina.music.ui.util.rememberArtworkColors
+import com.lumina.music.ui.util.fallbackTonalColors
+import com.lumina.music.ui.util.rememberTonalColors
 import com.lumina.music.ui.viewmodel.LibraryViewModel
 import com.lumina.music.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.launch
@@ -98,7 +103,6 @@ private sealed interface DetailRoute {
 }
 
 private sealed interface SettingsRoute {
-    data object Theme : SettingsRoute
     data object Icons : SettingsRoute
     data object Equalizer : SettingsRoute
 }
@@ -106,8 +110,15 @@ private sealed interface SettingsRoute {
 @Composable
 fun MainScreen(
     settings: AppSettings,
+    darkTheme: Boolean,
     onThemeStyle: (ThemeStyle) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    onAccent: (Int?) -> Unit,
+    onDynamicNowPlaying: (Boolean) -> Unit,
+    onPlayPauseShape: (String) -> Unit,
+    onAnimationSpeed: (Float) -> Unit,
+    onLyricsAlignment: (String) -> Unit,
+    onLyricsFontScale: (Float) -> Unit,
     onEqEnabled: (Boolean) -> Unit,
     onEqPreset: (String) -> Unit,
     onEqKnobs: (Int, Int, Int) -> Unit,
@@ -124,11 +135,11 @@ fun MainScreen(
     val lyrics by playerViewModel.lyrics.collectAsStateWithLifecycle()
     val lyricsLoading by playerViewModel.lyricsLoading.collectAsStateWithLifecycle()
     val isFavorite by playerViewModel.isFavorite.collectAsStateWithLifecycle()
-    val playCount by playerViewModel.currentPlayCount.collectAsStateWithLifecycle()
-    val palette = rememberArtworkColors(playerState.artworkUri)
+    val audioInfo by playerViewModel.audioInfo.collectAsStateWithLifecycle()
+    val palette = rememberTonalColors(playerState.currentSongId, playerState.artworkUri)
+        ?: fallbackTonalColors(darkTheme)
 
     var sectionIndex by rememberSaveable { mutableIntStateOf(0) }
-    var libraryTab by rememberSaveable { mutableIntStateOf(0) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var detail by remember { mutableStateOf<DetailRoute?>(null) }
     var settingsRoute by remember { mutableStateOf<SettingsRoute?>(null) }
@@ -150,10 +161,7 @@ fun MainScreen(
         scope.launch {
             morph.animateTo(
                 targetValue = if (expand) 1f else 0f,
-                animationSpec = spring(
-                    dampingRatio = Motion.SETTLE_DAMPING,
-                    stiffness = Motion.SETTLE_STIFFNESS,
-                ),
+                animationSpec = SheetSpring,
             )
         }
     }
@@ -168,7 +176,7 @@ fun MainScreen(
     PredictiveBackHandler(enabled = morphStarted) { events ->
         try {
             events.collect { event -> morph.snapTo((1f - event.progress).coerceIn(0f, 1f)) }
-            morph.animateTo(0f, spring(Motion.SETTLE_DAMPING, Motion.SETTLE_STIFFNESS))
+            morph.animateTo(0f, SheetSpring)
         } finally {
             if (morph.value > 0.02f) settle(false)
         }
@@ -204,18 +212,29 @@ fun MainScreen(
     val onAddToQueue: (Song) -> Unit = { playerViewModel.addToQueue(listOf(it)) }
     val onAddToPlaylist: (Song) -> Unit = { pickerSong = it }
 
-    val navItems = listOf(
-        NavItem("Home", Icons.Rounded.Home),
-        NavItem("Explore", Icons.Rounded.Explore),
-        NavItem("Search", Icons.Rounded.Search),
-        NavItem("Library", Icons.Rounded.LibraryMusic),
-        NavItem("More", Icons.Rounded.MoreHoriz),
-    )
-    val selectedNav = when (Section.entries[sectionIndex]) {
-        Section.HOME -> 0
-        Section.EXPLORE -> 1
-        Section.LIBRARY -> 3
-        Section.MORE -> 4
+    val navItems = remember {
+        listOf(
+            NavItem("Home", Icons.Outlined.Home, Icons.Rounded.Home),
+            NavItem("Explore", Icons.Outlined.Explore, Icons.Rounded.Explore),
+            NavItem("Search", Icons.Rounded.Search),
+            NavItem("Library", Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
+            NavItem("More", Icons.Rounded.MoreHoriz),
+        )
+    }
+    val selectedNav by remember(sectionIndex, showSearch) {
+        derivedStateOf {
+            when {
+                showSearch -> 2
+                Section.entries[sectionIndex] == Section.LIBRARY -> 3
+                Section.entries[sectionIndex] == Section.MORE -> 4
+                Section.entries[sectionIndex] == Section.EXPLORE -> 1
+                else -> 0
+            }
+        }
+    }
+    val chromeAlpha by remember { derivedStateOf { (1f - morph.value * 2.6f).coerceIn(0f, 1f) } }
+    val searchResults by remember(uiState.query, uiState.songs, uiState.albums, uiState.artists) {
+        derivedStateOf { uiState.search(uiState.query) }
     }
 
     Box(
@@ -223,96 +242,99 @@ fun MainScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        // Section content sits above the floating dock.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(bottom = 8.dp),
-        ) {
-            AnimatedContent(
-                targetState = sectionIndex,
-                transitionSpec = {
-                    (fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 24 }) togetherWith
-                        fadeOut(tween(140))
-                },
-                label = "section",
-            ) { index ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    when (Section.entries[index]) {
-                        Section.HOME -> HomeScreen(
-                            state = uiState,
-                            onSongClick = playSongs,
-                            onShuffleAll = { shuffleSongs(uiState.songs) },
-                            onPlayPlaylist = { playlist ->
-                                if (playlist.isSmart) {
-                                    shuffleSongs(uiState.songsFor(playlist))
-                                } else {
-                                    openPlaylist(playlist)
-                                }
-                            },
-                            onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
-                            onFavorite = onFavorite,
-                            onPlayNext = onPlayNext,
-                            onAddToQueue = onAddToQueue,
-                            onAddToPlaylist = onAddToPlaylist,
-                        )
-                        Section.EXPLORE -> ExploreScreen(
-                            state = uiState,
-                            onPlayStation = { songs, title ->
-                                shuffleSongs(songs)
-                                Toast.makeText(context, "Playing $title", Toast.LENGTH_SHORT).show()
-                            },
-                            onArtistClick = openArtist,
-                            onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
-                        )
-                        Section.LIBRARY -> LibraryHubScreen(
-                            state = uiState,
-                            onSongClick = playSongs,
-                            onFavoriteClick = onFavorite,
-                            onPlayNext = onPlayNext,
-                            onAddToQueue = onAddToQueue,
-                            onAddToPlaylist = onAddToPlaylist,
-                            onAlbumClick = openAlbum,
-                            onArtistClick = openArtist,
-                            onPlaylistClick = openPlaylist,
-                            onCreatePlaylist = {
-                                createForSong = null
-                                showCreatePlaylist = true
-                            },
-                            onSearchClick = { showSearch = true },
-                            onSortClick = { showSortSheet = true },
-                            onSettingsClick = { sectionIndex = Section.MORE.ordinal },
-                            onRefresh = libraryViewModel::refresh,
-                        )
-                        Section.MORE -> MoreScreen(
-                            settings = settings,
-                            library = uiState,
-                            onOpenEqualizer = { settingsRoute = SettingsRoute.Equalizer },
-                            onOpenTheme = { settingsRoute = SettingsRoute.Theme },
-                            onOpenIcons = { settingsRoute = SettingsRoute.Icons },
-                            onRefreshLibrary = libraryViewModel::refresh,
-                        )
-                    }
+        AnimatedContent(
+            targetState = sectionIndex,
+            transitionSpec = {
+                (fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 24 }) togetherWith
+                    fadeOut(tween(140))
+            },
+            label = "section",
+        ) { index ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding(),
+            ) {
+                when (Section.entries[index]) {
+                    Section.HOME -> HomeScreen(
+                        state = uiState,
+                        onSongClick = playSongs,
+                        onShuffleAll = { shuffleSongs(uiState.songs) },
+                        onPlayPlaylist = { playlist ->
+                            if (playlist.isSmart) {
+                                shuffleSongs(uiState.songsFor(playlist))
+                            } else {
+                                openPlaylist(playlist)
+                            }
+                        },
+                        onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
+                        onFavorite = onFavorite,
+                        onPlayNext = onPlayNext,
+                        onAddToQueue = onAddToQueue,
+                        onAddToPlaylist = onAddToPlaylist,
+                    )
+                    Section.EXPLORE -> ExploreScreen(
+                        state = uiState,
+                        onPlayStation = { songs, title ->
+                            shuffleSongs(songs)
+                            Toast.makeText(context, "Playing $title", Toast.LENGTH_SHORT).show()
+                        },
+                        onArtistClick = openArtist,
+                        onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
+                    )
+                    Section.LIBRARY -> LibraryHubScreen(
+                        state = uiState,
+                        onSongClick = playSongs,
+                        onFavoriteClick = onFavorite,
+                        onPlayNext = onPlayNext,
+                        onAddToQueue = onAddToQueue,
+                        onAddToPlaylist = onAddToPlaylist,
+                        onAlbumClick = openAlbum,
+                        onArtistClick = openArtist,
+                        onPlaylistClick = openPlaylist,
+                        onCreatePlaylist = {
+                            createForSong = null
+                            showCreatePlaylist = true
+                        },
+                        onSearchClick = { showSearch = true },
+                        onSortClick = { showSortSheet = true },
+                        onSettingsClick = { sectionIndex = Section.MORE.ordinal },
+                        onRefresh = libraryViewModel::refresh,
+                    )
+                    Section.MORE -> MoreScreen(
+                        settings = settings,
+                        library = uiState,
+                        onThemeStyle = onThemeStyle,
+                        onDynamicColor = onDynamicColor,
+                        onAccent = onAccent,
+                        onDynamicNowPlaying = onDynamicNowPlaying,
+                        onPlayPauseShape = onPlayPauseShape,
+                        onAnimationSpeed = onAnimationSpeed,
+                        onLyricsAlignment = onLyricsAlignment,
+                        onLyricsFontScale = onLyricsFontScale,
+                        onOpenEqualizer = { settingsRoute = SettingsRoute.Equalizer },
+                        onOpenIcons = { settingsRoute = SettingsRoute.Icons },
+                        onRefreshLibrary = libraryViewModel::refresh,
+                    )
                 }
             }
         }
 
-        // Floating dock: mini-player pill stacked over the navigation pill.
+        // Two-tier floating dock: mini-player pill above the navigation pill.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                .graphicsLayer { alpha = (1f - morph.value * 3f).coerceIn(0f, 1f) },
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 8.dp)
+                .graphicsLayer { alpha = chromeAlpha },
         ) {
             if (playerState.hasTrack) {
                 MiniPlayer(
                     state = playerState,
+                    position = playerViewModel.position,
                     onExpand = { settle(true) },
                     onPlayPause = playerViewModel::togglePlayPause,
                     onNext = playerViewModel::next,
@@ -321,7 +343,6 @@ fun MainScreen(
                     onDragUp = { delta -> dragBy(delta) },
                     onDragFinished = { settle(morph.value > 0.3f) },
                 )
-                Spacer(Modifier.height(10.dp))
             }
             FloatingNavPill(
                 items = navItems,
@@ -329,9 +350,18 @@ fun MainScreen(
                 onSelect = { index ->
                     when (index) {
                         2 -> showSearch = true
-                        3 -> sectionIndex = Section.LIBRARY.ordinal
-                        4 -> sectionIndex = Section.MORE.ordinal
-                        else -> sectionIndex = if (index == 0) Section.HOME.ordinal else Section.EXPLORE.ordinal
+                        3 -> {
+                            showSearch = false
+                            sectionIndex = Section.LIBRARY.ordinal
+                        }
+                        4 -> {
+                            showSearch = false
+                            sectionIndex = Section.MORE.ordinal
+                        }
+                        else -> {
+                            showSearch = false
+                            sectionIndex = if (index == 0) Section.HOME.ordinal else Section.EXPLORE.ordinal
+                        }
                     }
                 },
             )
@@ -347,9 +377,7 @@ fun MainScreen(
                     SearchScreen(
                         query = uiState.query,
                         onQueryChange = libraryViewModel::setQuery,
-                        results = remember(uiState.query, uiState.songs, uiState.albums, uiState.artists) {
-                            uiState.search(uiState.query)
-                        },
+                        results = searchResults,
                         isFavorite = uiState::isFavorite,
                         isCurrentSong = { it == playerState.currentSongId },
                         onBack = { showSearch = false },
@@ -453,12 +481,6 @@ fun MainScreen(
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 when (settingsRoute) {
-                    SettingsRoute.Theme -> ThemeScreen(
-                        settings = settings,
-                        onBack = { settingsRoute = null },
-                        onThemeStyle = onThemeStyle,
-                        onDynamicColor = onDynamicColor,
-                    )
                     SettingsRoute.Icons -> AppIconScreen(
                         settings = settings,
                         onBack = { settingsRoute = null },
@@ -483,10 +505,13 @@ fun MainScreen(
             lyrics = lyrics,
             lyricsLoading = lyricsLoading,
             isFavorite = isFavorite,
-            playCount = playCount,
-            palette = palette,
-            volume = playerState.volume,
-            onVolumeChange = playerViewModel::setVolume,
+            palette = if (settings.dynamicNowPlaying) {
+                palette
+            } else {
+                fallbackTonalColors(darkTheme)
+            },
+            position = playerViewModel.position,
+            audioInfo = audioInfo,
             onCollapse = { settle(false) },
             onPlayPause = playerViewModel::togglePlayPause,
             onNext = playerViewModel::next,
@@ -506,10 +531,14 @@ fun MainScreen(
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             },
             onSeekToLyric = playerViewModel::seekTo,
-            onDislike = playerViewModel::next,
             onAddToPlaylist = { currentSong?.let { pickerSong = it } },
+            onSpeedChange = { speed, pitch -> playerViewModel.setPlaybackParameters(speed, pitch) },
+            playPauseShape = settings.playPauseShape,
+            animationSpeed = settings.animationSpeed,
+            lyricsAlignment = settings.lyricsAlignment,
+            lyricsFontScale = settings.lyricsFontScale,
             onDragCollapse = { delta -> dragBy(delta) },
-            onDragCollapseFinished = { settle(morph.value > 0.55f) },
+            onDragCollapseFinished = { settle(morph.value > 0.9f) },
         )
     }
 

@@ -52,6 +52,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lumina.music.data.settings.SettingsStore
 import com.lumina.music.ui.MainScreen
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.lumina.music.data.settings.ThemeStyle
 import com.lumina.music.ui.theme.LuminaTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -66,15 +68,29 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by settingsStore.settings.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (settings.themeStyle) {
+                ThemeStyle.SYSTEM -> systemDark
+                ThemeStyle.LIGHT -> false
+                else -> true
+            }
             LuminaTheme(
                 themeStyle = settings.themeStyle,
                 dynamicColor = settings.dynamicColor,
+                accentArgb = settings.accentArgb,
             ) {
                 AudioPermissionGate {
                     MainScreen(
                         settings = settings,
+                        darkTheme = darkTheme,
                         onThemeStyle = settingsStore::setThemeStyle,
                         onDynamicColor = settingsStore::setDynamicColor,
+                        onAccent = settingsStore::setAccentArgb,
+                        onDynamicNowPlaying = settingsStore::setDynamicNowPlaying,
+                        onPlayPauseShape = settingsStore::setPlayPauseShape,
+                        onAnimationSpeed = settingsStore::setAnimationSpeed,
+                        onLyricsAlignment = settingsStore::setLyricsAlignment,
+                        onLyricsFontScale = settingsStore::setLyricsFontScale,
                         onEqEnabled = settingsStore::setEqEnabled,
                         onEqPreset = settingsStore::setEqPreset,
                         onEqKnobs = settingsStore::setEqKnobs,

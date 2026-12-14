@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -37,6 +38,13 @@ class PlaybackConnection @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(PlayerUiState())
+
+    /**
+     * Playback head, published on its own flow at 8 Hz. Screens never collect this; only
+     * leaf progress composables do, so one tick repaints a 4 dp thumb instead of the screen.
+     */
+    private val _position = MutableStateFlow(0L)
+    val position: StateFlow<Long> = _position.asStateFlow()
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     private var controller: MediaController? = null
@@ -113,7 +121,10 @@ class PlaybackConnection @Inject constructor(
             currentIndex = c.currentMediaItemIndex,
             sleepTimerEndsAt = _state.value.sleepTimerEndsAt,
             volume = c.volume.coerceIn(0f, 1f),
+            speed = c.playbackParameters.speed,
+            pitch = c.playbackParameters.pitch,
         )
+        _position.value = c.currentPosition.coerceAtLeast(0L)
         if (c.isPlaying) startTicker() else stopTicker()
     }
 
@@ -123,13 +134,8 @@ class PlaybackConnection @Inject constructor(
             while (isActive) {
                 val c = controller ?: break
                 if (!c.isPlaying) break
-                _state.update {
-                    it.copy(
-                        positionMs = c.currentPosition.coerceAtLeast(0L),
-                        bufferedMs = c.bufferedPosition.coerceAtLeast(0L),
-                    )
-                }
-                delay(400L)
+                _position.value = c.currentPosition.coerceAtLeast(0L)
+                delay(125L)
             }
         }
     }
@@ -179,12 +185,21 @@ class PlaybackConnection @Inject constructor(
     }
 
     fun seekTo(positionMs: Long) = withController {
-        it.seekTo(positionMs.coerceIn(0L, _state.value.durationMs.takeIf { d -> d > 0 } ?: positionMs))
+        val target = positionMs.coerceIn(0L, _state.value.durationMs.takeIf { d -> d > 0 } ?: positionMs)
+        it.seekTo(target)
+        _position.value = target
     }
 
     fun seekToFraction(fraction: Float) {
         val duration = _state.value.durationMs
         if (duration > 0L) seekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
+    }
+
+    fun setPlaybackParameters(speed: Float, pitch: Float) = withController { c ->
+        val s = speed.coerceIn(0.25f, 4f)
+        val p = pitch.coerceIn(0.25f, 4f)
+        c.playbackParameters = PlaybackParameters(s, p)
+        _state.update { it.copy(speed = s, pitch = p) }
     }
 
     fun setVolume(volume: Float) = withController { c ->

@@ -184,8 +184,16 @@ fun SearchScreen(
                 val active = item == filter
                 Surface(
                     shape = CircleShape,
-                    color = if (active) Color.White else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = if (active) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (active) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    contentColor = if (active) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier
                         .clip(CircleShape)
                         .springClickable(pressedScale = 0.94f) { filter = item },
@@ -235,7 +243,11 @@ fun SearchScreen(
                 ) {
                     if (showSongs && results.songs.isNotEmpty()) {
                         item(key = "songs-header") { SearchSectionHeader("Songs", results.songs.size) }
-                        itemsIndexed(results.songs, key = { _, song -> "song-${song.id}" }) { index, song ->
+                        itemsIndexed(
+                            items = results.songs,
+                            key = { _, song -> "song-${song.id}" },
+                            contentType = { _, _ -> "song" },
+                        ) { index, song ->
                             SongRow(
                                 song = song,
                                 isFavorite = isFavorite(song.id),
@@ -250,7 +262,11 @@ fun SearchScreen(
                     }
                     if (showAlbums && results.albums.isNotEmpty()) {
                         item(key = "albums-header") { SearchSectionHeader("Albums", results.albums.size) }
-                        items(results.albums, key = { "album-${it.id}" }) { album ->
+                        items(
+                            items = results.albums,
+                            key = { "album-${it.id}" },
+                            contentType = { "album" },
+                        ) { album ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -283,7 +299,11 @@ fun SearchScreen(
                     }
                     if (showArtists && results.artists.isNotEmpty()) {
                         item(key = "artists-header") { SearchSectionHeader("Artists", results.artists.size) }
-                        items(results.artists, key = { "artist-${it.id}" }) { artist ->
+                        items(
+                            items = results.artists,
+                            key = { "artist-${it.id}" },
+                            contentType = { "artist" },
+                        ) { artist ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier

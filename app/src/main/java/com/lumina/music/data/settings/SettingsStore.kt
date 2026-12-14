@@ -68,7 +68,39 @@ data class AppSettings(
     val eqTreble: Int = 0,
     val eqCustom: Boolean = false,
     val appIcon: String = AppIcons.DEFAULT_ID,
+    /* Now Playing */
+    val dynamicNowPlaying: Boolean = true,
+    val playPauseShape: String = PlayPauseShapes.SCALLOP,
+    val animationSpeed: Float = 1f,
+    val lyricsAlignment: String = LyricsAlignment.CENTER,
+    val lyricsFontScale: Float = 1f,
+    /* Appearance */
+    val accentArgb: Int? = null,
 )
+
+object PlayPauseShapes {
+    const val SCALLOP = "scallop"
+    const val CIRCLE = "circle"
+    val all = listOf(SCALLOP, CIRCLE)
+}
+
+object LyricsAlignment {
+    const val CENTER = "center"
+    const val START = "start"
+    const val END = "end"
+    val all = listOf(CENTER, START, END)
+}
+
+object AccentPresets {
+    /** Curated accents - all pass contrast checks against the dark surfaces. */
+    val all: List<Int> = listOf(
+        0xFFB9A6FF.toInt(),
+        0xFF9AE6C8.toInt(),
+        0xFFFFB4C8.toInt(),
+        0xFFA8C7FF.toInt(),
+        0xFFFFD59A.toInt(),
+    )
+}
 
 object AppIcons {
     const val DEFAULT_ID = "default"
@@ -94,6 +126,34 @@ class SettingsStore @Inject constructor(
     fun setThemeStyle(style: ThemeStyle) = update(KEY_THEME, style.name) { copy(themeStyle = style) }
 
     fun setAppIcon(id: String) = update(KEY_ICON, id) { copy(appIcon = id) }
+
+    fun setDynamicNowPlaying(enabled: Boolean) =
+        update(KEY_NP_DYNAMIC, enabled) { copy(dynamicNowPlaying = enabled) }
+
+    fun setPlayPauseShape(shape: String) =
+        update(KEY_NP_SHAPE, shape) { copy(playPauseShape = shape) }
+
+    fun setAnimationSpeed(speed: Float) {
+        val v = speed.coerceIn(0.5f, 1.6f)
+        prefs.edit().putFloat(KEY_NP_ANIM, v).apply()
+        _settings.value = _settings.value.copy(animationSpeed = v)
+    }
+
+    fun setLyricsAlignment(alignment: String) =
+        update(KEY_LYRICS_ALIGN, alignment) { copy(lyricsAlignment = alignment) }
+
+    fun setLyricsFontScale(scale: Float) {
+        val v = scale.coerceIn(0.8f, 1.5f)
+        prefs.edit().putFloat(KEY_LYRICS_SCALE, v).apply()
+        _settings.value = _settings.value.copy(lyricsFontScale = v)
+    }
+
+    fun setAccentArgb(argb: Int?) {
+        val editor = prefs.edit()
+        if (argb == null) editor.remove(KEY_ACCENT) else editor.putInt(KEY_ACCENT, argb)
+        editor.apply()
+        _settings.value = _settings.value.copy(accentArgb = argb)
+    }
 
     fun setEqEnabled(enabled: Boolean) = update(KEY_EQ_ON, enabled) { copy(eqEnabled = enabled) }
 
@@ -141,6 +201,12 @@ class SettingsStore @Inject constructor(
         eqTreble = prefs.getInt(KEY_EQ_TREBLE, 0),
         eqCustom = prefs.getBoolean(KEY_EQ_CUSTOM, false),
         appIcon = prefs.getString(KEY_ICON, AppIcons.DEFAULT_ID).orEmpty(),
+        dynamicNowPlaying = prefs.getBoolean(KEY_NP_DYNAMIC, true),
+        playPauseShape = prefs.getString(KEY_NP_SHAPE, PlayPauseShapes.SCALLOP).orEmpty(),
+        animationSpeed = prefs.getFloat(KEY_NP_ANIM, 1f),
+        lyricsAlignment = prefs.getString(KEY_LYRICS_ALIGN, LyricsAlignment.CENTER).orEmpty(),
+        lyricsFontScale = prefs.getFloat(KEY_LYRICS_SCALE, 1f),
+        accentArgb = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null,
     )
 
     private companion object {
@@ -154,5 +220,11 @@ class SettingsStore @Inject constructor(
         const val KEY_EQ_MID = "eq_mid"
         const val KEY_EQ_TREBLE = "eq_treble"
         const val KEY_EQ_CUSTOM = "eq_custom"
+        const val KEY_NP_DYNAMIC = "np_dynamic"
+        const val KEY_NP_SHAPE = "np_shape"
+        const val KEY_NP_ANIM = "np_anim"
+        const val KEY_LYRICS_ALIGN = "lyrics_align"
+        const val KEY_LYRICS_SCALE = "lyrics_scale"
+        const val KEY_ACCENT = "accent_argb"
     }
 }
