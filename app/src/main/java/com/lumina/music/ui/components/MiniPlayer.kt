@@ -1,5 +1,6 @@
 package com.lumina.music.ui.components
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -163,7 +164,7 @@ fun MiniPlayer(
             ) {
                 IconButton(onClick = onPrevious, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        Icons.Rounded.SkipPrevious,
+                        EchoIcons.Previous,
                         contentDescription = "Previous",
                         tint = Color.White.copy(alpha = 0.86f),
                         modifier = Modifier.size(22.dp),
@@ -175,7 +176,7 @@ fun MiniPlayer(
                 )
                 IconButton(onClick = onNext, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        Icons.Rounded.SkipNext,
+                        EchoIcons.Next,
                         contentDescription = "Next",
                         tint = Color.White.copy(alpha = 0.86f),
                         modifier = Modifier.size(22.dp),
@@ -198,7 +199,7 @@ private fun PlayPauseCircle(isPlaying: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            imageVector = if (isPlaying) EchoIcons.Pause else EchoIcons.Play,
             contentDescription = if (isPlaying) "Pause" else "Play",
             tint = Color(0xFF14161A),
             modifier = Modifier.size(22.dp),

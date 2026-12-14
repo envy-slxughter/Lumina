@@ -1,6 +1,8 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -142,6 +144,7 @@ fun NowPlayingScreen(
     onSeekToLyric: (Long) -> Unit,
     onAddToPlaylist: () -> Unit,
     onSpeedChange: (speed: Float, pitch: Float) -> Unit,
+    onVolumeChange: (Float) -> Unit = {},
     playPauseShape: String = PlayPauseShapes.SCALLOP,
     animationSpeed: Float = 1f,
     lyricsAlignment: String = LyricsAlignment.CENTER,
@@ -151,6 +154,7 @@ fun NowPlayingScreen(
     var showLyrics by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
+    var showVolume by remember { mutableStateOf(false) }
 
     val onContainer = palette.onContainer
     val onVariant = palette.onContainerVariant
@@ -190,7 +194,7 @@ fun NowPlayingScreen(
             ) {
                 IconButton(onClick = onCollapse) {
                     Icon(
-                        Icons.Rounded.KeyboardArrowDown,
+                        EchoIcons.ChevronDown,
                         contentDescription = "Close now playing",
                         tint = onContainer,
                     )
@@ -205,8 +209,11 @@ fun NowPlayingScreen(
                         color = onVariant,
                     )
                 }
+                IconButton(onClick = { showVolume = true }) {
+                    Icon(EchoIcons.Speaker, contentDescription = "Output device", tint = onContainer)
+                }
                 IconButton(onClick = onCollapse) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Minimise", tint = onContainer)
+                    Icon(EchoIcons.Close, contentDescription = "Minimise", tint = onContainer)
                 }
             }
 
@@ -224,45 +231,51 @@ fun NowPlayingScreen(
                         .align(Alignment.Center)
                         .size(artSize),
                 ) {
-                    if (showLyrics) {
-                        LyricsPanel(
-                            lyrics = lyrics,
-                            loading = lyricsLoading,
-                            position = position,
-                            onSeekTo = onSeekToLyric,
-                            onContainer = onContainer,
-                            onVariant = onVariant,
-                            accent = palette.accent,
-                            alignment = lyricsAlignment,
-                            fontScale = lyricsFontScale,
-                        )
-                    } else {
-                        AnimatedContent(
-                            targetState = state.currentSongId,
-                            transitionSpec = {
-                                (
-                                    slideInHorizontally(tween(320)) { it / 3 } +
-                                        fadeIn(tween(260)) +
-                                        scaleIn(tween(320), initialScale = 0.94f)
-                                    ) togetherWith (
-                                    slideOutHorizontally(tween(260)) { -it / 4 } +
-                                        fadeOut(tween(200)) +
-                                        scaleOut(tween(260), targetScale = 1.04f)
-                                    )
-                            },
-                            label = "art-swap",
-                        ) { targetId ->
-                            AlbumArt(
-                                contentUri = if (targetId == state.currentSongId) {
-                                    song?.contentUri ?: state.artworkUri
-                                } else {
-                                    state.artworkUri
-                                },
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(24.dp)),
-                                shape = RoundedCornerShape(24.dp),
+                    Crossfade(
+                        targetState = showLyrics,
+                        animationSpec = tween(260),
+                        label = "lyrics-swap",
+                    ) { showingLyrics ->
+                        if (showingLyrics) {
+                            LyricsPanel(
+                                lyrics = lyrics,
+                                loading = lyricsLoading,
+                                position = position,
+                                onSeekTo = onSeekToLyric,
+                                onContainer = onContainer,
+                                onVariant = onVariant,
+                                accent = palette.accent,
+                                alignment = lyricsAlignment,
+                                fontScale = lyricsFontScale,
                             )
+                        } else {
+                            AnimatedContent(
+                                targetState = state.currentSongId,
+                                transitionSpec = {
+                                    (
+                                        slideInHorizontally(tween(320)) { it / 3 } +
+                                            fadeIn(tween(260)) +
+                                            scaleIn(tween(320), initialScale = 0.92f)
+                                        ) togetherWith (
+                                        slideOutHorizontally(tween(260)) { -it / 4 } +
+                                            fadeOut(tween(200)) +
+                                            scaleOut(tween(260), targetScale = 1.04f)
+                                        )
+                                },
+                                label = "art-swap",
+                            ) { targetId ->
+                                AlbumArt(
+                                    contentUri = if (targetId == state.currentSongId) {
+                                        song?.contentUri ?: state.artworkUri
+                                    } else {
+                                        state.artworkUri
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(24.dp)),
+                                    shape = RoundedCornerShape(24.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -276,7 +289,7 @@ fun NowPlayingScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 CircularAction(
-                    icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    icon = if (isFavorite) EchoIcons.HeartFilled else EchoIcons.Heart,
                     description = if (isFavorite) "Remove favourite" else "Add to favourites",
                     active = isFavorite,
                     container = palette.accent,
@@ -309,7 +322,7 @@ fun NowPlayingScreen(
                     )
                 }
                 CircularAction(
-                    icon = Icons.Rounded.PlaylistAdd,
+                    icon = EchoIcons.PlaylistAdd,
                     description = "Add to playlist",
                     active = false,
                     container = palette.accent,
@@ -340,7 +353,7 @@ fun NowPlayingScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 SquareTransportButton(
-                    icon = Icons.Rounded.SkipPrevious,
+                    icon = EchoIcons.Previous,
                     description = "Previous",
                     onClick = onPrevious,
                     container = onContainer.copy(alpha = 0.12f),
@@ -358,9 +371,9 @@ fun NowPlayingScreen(
                     ) {
                         Icon(
                             imageVector = if (state.isPlaying) {
-                                Icons.Rounded.Pause
+                                EchoIcons.Pause
                             } else {
-                                Icons.Rounded.PlayArrow
+                                EchoIcons.Play
                             },
                             contentDescription = if (state.isPlaying) "Pause" else "Play",
                             tint = palette.container,
@@ -379,7 +392,7 @@ fun NowPlayingScreen(
                 }
                 Spacer(Modifier.width(26.dp))
                 SquareTransportButton(
-                    icon = Icons.Rounded.SkipNext,
+                    icon = EchoIcons.Next,
                     description = "Next",
                     onClick = onNext,
                     container = onContainer.copy(alpha = 0.12f),
@@ -399,7 +412,7 @@ fun NowPlayingScreen(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Icon(
-                        Icons.Rounded.Speed,
+                        EchoIcons.Speed,
                         contentDescription = null,
                         tint = onVariant,
                         modifier = Modifier.size(13.dp),
@@ -439,7 +452,7 @@ fun NowPlayingScreen(
                         .padding(horizontal = 6.dp, vertical = 6.dp),
                 ) {
                     UtilityIcon(
-                        icon = Icons.Rounded.Subject,
+                        icon = EchoIcons.Lyrics,
                         label = "Lyrics",
                         active = showLyrics,
                         tint = onContainer,
@@ -448,9 +461,9 @@ fun NowPlayingScreen(
                     ) { showLyrics = !showLyrics }
                     UtilityIcon(
                         icon = if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) {
-                            Icons.Rounded.RepeatOne
+                            EchoIcons.RepeatOne
                         } else {
-                            Icons.Rounded.Repeat
+                            EchoIcons.Repeat
                         },
                         label = "Repeat",
                         active = state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF,
@@ -460,7 +473,7 @@ fun NowPlayingScreen(
                         onClick = onRepeat,
                     )
                     UtilityIcon(
-                        icon = Icons.Rounded.Shuffle,
+                        icon = EchoIcons.Shuffle,
                         label = "Shuffle",
                         active = state.shuffle,
                         tint = onContainer,
@@ -469,7 +482,7 @@ fun NowPlayingScreen(
                         onClick = onShuffle,
                     )
                     UtilityIcon(
-                        icon = Icons.Rounded.QueueMusic,
+                        icon = EchoIcons.Queue,
                         label = "Queue",
                         active = false,
                         tint = onContainer,
@@ -478,7 +491,7 @@ fun NowPlayingScreen(
                         onClick = onOpenQueue,
                     )
                     UtilityIcon(
-                        icon = Icons.Rounded.Timer,
+                        icon = EchoIcons.SleepTimer,
                         label = "Sleep timer",
                         active = state.sleepTimerEndsAt != null,
                         tint = onContainer,
@@ -486,7 +499,7 @@ fun NowPlayingScreen(
                         modifier = Modifier.weight(1f),
                     ) { showSleep = true }
                     UtilityIcon(
-                        icon = Icons.Rounded.Speed,
+                        icon = EchoIcons.Speed,
                         label = "Playback speed",
                         active = state.speed != 1f,
                         tint = onContainer,
@@ -507,6 +520,13 @@ fun NowPlayingScreen(
                 onSleepTimer(minutes)
                 showSleep = false
             },
+        )
+    }
+    if (showVolume) {
+        OutputVolumeSheet(
+            volume = state.volume,
+            onVolumeChange = onVolumeChange,
+            onDismiss = { showVolume = false },
         )
     }
     if (showSpeed) {
@@ -639,7 +659,7 @@ private fun LyricsPanel(
             lyrics.isEmpty -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        Icons.Rounded.Subject,
+                        EchoIcons.Lyrics,
                         contentDescription = null,
                         tint = onVariant,
                         modifier = Modifier.size(30.dp),
@@ -919,7 +939,7 @@ fun SleepTimerDialog(
                             contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                     ) {
-                        Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(EchoIcons.SleepTimer, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("End of song")
                     }
@@ -1010,5 +1030,86 @@ private fun SteppedSlider(
             size = androidx.compose.ui.geometry.Size(8.dp.toPx(), 28.dp.toPx()),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
         )
+    }
+}
+
+/**
+ * Output Device sheet: device label plus a volume slider bound to the active player.
+ * Slide-up sheet, same shape language as the speed and sleep sheets.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OutputVolumeSheet(
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var value by remember { mutableFloatStateOf(volume.coerceIn(0f, 1f)) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 28.dp),
+        ) {
+            Text("Output Device", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Volume applies to this device",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Icon(
+                        EchoIcons.Speaker,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("This device", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (value <= 0.001f) "Muted" else "${(value * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    "${(value * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Slider(
+                value = value,
+                onValueChange = {
+                    value = it
+                    onVolumeChange(it)
+                },
+                valueRange = 0f..1f,
+                colors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ),
+            )
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onDismiss,
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Done") }
+        }
     }
 }

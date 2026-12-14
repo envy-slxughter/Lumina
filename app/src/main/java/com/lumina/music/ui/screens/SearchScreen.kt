@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -116,7 +117,7 @@ fun SearchScreen(
                 .padding(start = 4.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(EchoIcons.Back, contentDescription = "Back")
             }
             Surface(
                 shape = CircleShape,
@@ -130,7 +131,7 @@ fun SearchScreen(
                     modifier = Modifier.padding(start = 16.dp, end = 6.dp),
                 ) {
                     Icon(
-                        Icons.Rounded.Search,
+                        EchoIcons.Search,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp),
@@ -162,7 +163,7 @@ fun SearchScreen(
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
-                                Icons.Rounded.Close,
+                                EchoIcons.Close,
                                 contentDescription = "Clear",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
@@ -214,7 +215,7 @@ fun SearchScreen(
 
         when {
             query.isBlank() -> EmptyState(
-                icon = Icons.Rounded.Search,
+                icon = EchoIcons.Search,
                 title = "Search your library",
                 message = "Find a song, album or artist instantly. Everything is searched on-device.",
             )
@@ -222,13 +223,13 @@ fun SearchScreen(
             shimmer -> SearchSkeleton()
 
             filter == SearchFilter.VIDEOS -> EmptyState(
-                icon = Icons.Rounded.Search,
+                icon = EchoIcons.Search,
                 title = "No videos",
                 message = "Lumina indexes audio. Video files appear only when they carry an audio track.",
             )
 
             results.isEmpty -> EmptyState(
-                icon = Icons.Rounded.Search,
+                icon = EchoIcons.Search,
                 title = "No matches",
                 message = "Nothing in your library matches “$query”.",
             )
@@ -238,7 +239,7 @@ fun SearchScreen(
                 val showAlbums = filter == SearchFilter.ALL || filter == SearchFilter.ALBUMS
                 val showArtists = filter == SearchFilter.ALL || filter == SearchFilter.ARTISTS
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 168.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     if (showSongs && results.songs.isNotEmpty()) {

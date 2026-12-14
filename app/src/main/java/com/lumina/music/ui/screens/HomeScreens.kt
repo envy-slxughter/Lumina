@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.lumina.music.data.model.Playlist
 import com.lumina.music.data.model.Song
 import com.lumina.music.ui.components.AlbumArt
+import com.lumina.music.ui.icons.EchoIcons
 import com.lumina.music.ui.components.ArtistAvatar
 import com.lumina.music.ui.components.EmptyState
 import com.lumina.music.ui.components.SongRow
@@ -58,6 +60,8 @@ fun HomeScreen(
     onShuffleAll: () -> Unit,
     onPlayPlaylist: (Playlist) -> Unit,
     onOpenLibrary: () -> Unit,
+    onHistoryClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     onFavorite: (Song) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -74,15 +78,42 @@ fun HomeScreen(
     val onRepeat = state.mostPlayed.take(6)
     val playlists = state.playlists.take(6)
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 150.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 168.dp)) {
         item {
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp)) {
-                Text(
-                    greeting,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text("Lumina", style = MaterialTheme.typography.displaySmall)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 10.dp, top = 14.dp, bottom = 4.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        greeting,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "Lumina",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                IconButton(onClick = onHistoryClick) {
+                    Icon(
+                        EchoIcons.History,
+                        contentDescription = "History",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        EchoIcons.Settings,
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
             }
         }
         item {
@@ -91,7 +122,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
                 HeroAction(
-                    icon = Icons.Rounded.Shuffle,
+                    icon = EchoIcons.Shuffle,
                     label = "Shuffle all",
                     primary = true,
                     onClick = onShuffleAll,
@@ -144,6 +175,7 @@ fun HomeScreen(
                             Text(
                                 song.title,
                                 style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -209,7 +241,11 @@ private fun SectionHeader(title: String, caption: String) {
             .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
             Text(
                 caption,
                 style = MaterialTheme.typography.bodySmall,
@@ -283,7 +319,7 @@ private fun PlaylistTile(playlist: Playlist, onClick: () -> Unit) {
             )
         }
         Icon(
-            if (playlist.name.contains("Fav", true)) Icons.Rounded.Favorite else Icons.Rounded.Star,
+            if (playlist.name.contains("Fav", true)) EchoIcons.HeartFilled else Icons.Rounded.Star,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
             modifier = Modifier
@@ -308,7 +344,7 @@ fun ExploreScreen(
             .toSortedMap(compareByDescending { it })
             .entries
             .take(4)
-            .map { (decade, list) -> Station("${decade}s", "${list.size} tracks", list.shuffled().take(40), Icons.Rounded.Radio) }
+            .map { (decade, list) -> Station("${decade}s", "${list.size} tracks", list.shuffled().take(40), EchoIcons.Radio) }
         val deepCuts = songs
             .filter { (state.stats[it.id]?.playCount ?: 0) <= 1 }
             .shuffled()
@@ -317,17 +353,21 @@ fun ExploreScreen(
         buildList {
             addAll(decades)
             if (deepCuts.size > 4) add(Station("Deep cuts", "Barely played tracks", deepCuts, Icons.Rounded.Star))
-            if (liked.size > 2) add(Station("Favorites radio", "${liked.size} liked songs", liked, Icons.Rounded.Favorite))
+            if (liked.size > 2) add(Station("Favorites radio", "${liked.size} liked songs", liked, EchoIcons.HeartFilled))
             val fresh = songs.sortedByDescending { it.dateAdded }.take(40)
             if (fresh.size > 4) add(Station("Fresh arrivals", "Newest in your library", fresh, Icons.Rounded.MusicNote))
         }
     }
     val artists = state.artists.take(12)
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 150.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 168.dp)) {
         item {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 4.dp)) {
-                Text("Explore", style = MaterialTheme.typography.displaySmall)
+                Text(
+                    "Explore",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
                 Text(
                     "Radio built from files on this device",
                     style = MaterialTheme.typography.bodyMedium,
@@ -338,7 +378,7 @@ fun ExploreScreen(
         if (songs.isEmpty()) {
             item {
                 EmptyState(
-                    icon = Icons.Rounded.Radio,
+                    icon = EchoIcons.Radio,
                     title = "No stations yet",
                     message = "Stations appear once the library has a few tracks.",
                 )
@@ -393,7 +433,7 @@ fun ExploreScreen(
                 }
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Play station", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                        Icon(EchoIcons.Play, contentDescription = "Play station", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
                     }
                 }
             }

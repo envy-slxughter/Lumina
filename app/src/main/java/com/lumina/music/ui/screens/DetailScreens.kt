@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,11 +68,12 @@ fun DetailTopBar(
             .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+            Icon(EchoIcons.Back, contentDescription = "Back")
         }
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -95,7 +97,7 @@ fun AlbumDetailScreen(
     onAddToQueue: (Song) -> Unit,
     onAddToPlaylist: (Song) -> Unit,
 ) {
-    LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 168.dp)) {
         item {
             DetailTopBar(onBack = onBack, title = "Album")
             Column(
@@ -134,12 +136,12 @@ fun AlbumDetailScreen(
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { onPlay(album.songs, 0) }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(EchoIcons.Play, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Play")
                     }
                     FilledTonalButton(onClick = { onShuffle(album.songs) }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(EchoIcons.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Shuffle")
                     }
@@ -190,7 +192,7 @@ fun ArtistDetailScreen(
         }.sortedWith(compareBy<Album> { it.title.lowercase() })
     }
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 168.dp)) {
         item {
             DetailTopBar(onBack = onBack, title = "Artist")
             Column(
@@ -217,12 +219,12 @@ fun ArtistDetailScreen(
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { onPlay(artist.songs, 0) }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(EchoIcons.Play, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Play")
                     }
                     FilledTonalButton(onClick = { onShuffle(artist.songs) }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(EchoIcons.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Shuffle")
                     }
@@ -300,7 +302,7 @@ fun PlaylistDetailScreen(
     onDelete: (() -> Unit)? = null,
 ) {
     val totalDuration = remember(songs) { songs.sumOf { it.durationMs } }
-    LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 168.dp)) {
         item {
             DetailTopBar(onBack = onBack, title = playlist.name) {
                 if (onRename != null || onDelete != null) {
@@ -357,12 +359,12 @@ fun PlaylistDetailScreen(
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { onPlay(songs, 0) }, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(EchoIcons.Play, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Play")
                     }
                     FilledTonalButton(onClick = { onShuffle(songs) }, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(EchoIcons.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Shuffle")
                     }
@@ -373,7 +375,7 @@ fun PlaylistDetailScreen(
         if (songs.isEmpty()) {
             item {
                 EmptyState(
-                    icon = Icons.Rounded.QueueMusic,
+                    icon = EchoIcons.Queue,
                     title = "Nothing here yet",
                     message = if (playlist.isSmart) {
                         "Songs you favorite or play will show up here."

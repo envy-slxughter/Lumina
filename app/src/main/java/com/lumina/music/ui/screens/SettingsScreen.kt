@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -31,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Info
@@ -69,7 +69,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.imageLoader
 import com.lumina.music.BuildConfig
-import com.lumina.music.data.settings.AccentPresets
 import com.lumina.music.data.settings.AppSettings
 import com.lumina.music.data.settings.AppIcons
 import com.lumina.music.data.settings.LyricsAlignment
@@ -84,15 +83,13 @@ import java.io.File
 /**
  * Settings hub. Four rounded cards (18 dp) with leading circular icon badges:
  * Appearance, Now Playing, Advanced, About. Every label uses `onSurface` /
- * `onSurfaceVariant`, so it stays legible in dark, AMOLED and monochrome themes.
+ * `onSurfaceVariant`, so it stays legible in both themes.
  */
 @Composable
 fun MoreScreen(
     settings: AppSettings,
     library: LibraryUiState,
     onThemeStyle: (ThemeStyle) -> Unit,
-    onDynamicColor: (Boolean) -> Unit,
-    onAccent: (Int?) -> Unit,
     onDynamicNowPlaying: (Boolean) -> Unit,
     onPlayPauseShape: (String) -> Unit,
     onAnimationSpeed: (Float) -> Unit,
@@ -104,12 +101,15 @@ fun MoreScreen(
 ) {
     val context = LocalContext.current
     var showLicenses by remember { mutableStateOf(false) }
-    var showDebug by remember { mutableStateOf(false) }
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 160.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 168.dp)) {
         item {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp)) {
-                Text("Settings", style = MaterialTheme.typography.displaySmall)
+                Text(
+                    "Settings",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
                 Text(
                     "Sound, motion and library controls",
                     style = MaterialTheme.typography.bodyMedium,
@@ -127,45 +127,11 @@ fun MoreScreen(
             ) {
                 SegmentedRow(
                     options = listOf(
-                        ThemeStyle.SYSTEM to "System",
                         ThemeStyle.DARK to "Dark",
                         ThemeStyle.LIGHT to "Light",
                     ),
-                    selected = when (settings.themeStyle) {
-                        ThemeStyle.LIGHT -> ThemeStyle.LIGHT
-                        ThemeStyle.SYSTEM -> ThemeStyle.SYSTEM
-                        else -> ThemeStyle.DARK
-                    },
+                    selected = settings.themeStyle,
                     onSelect = onThemeStyle,
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                ToggleRow(
-                    title = "Dynamic Theme",
-                    subtitle = "Use the wallpaper palette on Android 12+",
-                    checked = settings.dynamicColor,
-                    onCheckedChange = onDynamicColor,
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                ToggleRow(
-                    title = "Pure black theme",
-                    subtitle = "AMOLED black surfaces, lifted text tones",
-                    checked = settings.themeStyle == ThemeStyle.AMOLED,
-                    onCheckedChange = { enabled ->
-                        onThemeStyle(
-                            if (enabled) {
-                                ThemeStyle.AMOLED
-                            } else if (settings.themeStyle == ThemeStyle.AMOLED) {
-                                ThemeStyle.SYSTEM
-                            } else {
-                                settings.themeStyle
-                            },
-                        )
-                    },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                AccentPicker(
-                    selected = settings.accentArgb,
-                    onSelect = onAccent,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ActionRow(
@@ -261,7 +227,7 @@ fun MoreScreen(
         item {
             SettingsCard(
                 title = "Sound",
-                icon = Icons.Rounded.Equalizer,
+                icon = EchoIcons.Equalizer,
                 accent = MaterialTheme.colorScheme.secondary,
             ) {
                 ActionRow(
@@ -306,7 +272,7 @@ fun MoreScreen(
                 ActionRow(
                     title = "Export debug log",
                     subtitle = "Writes a diagnostics text file to app storage",
-                    icon = Icons.Rounded.Subject,
+                    icon = EchoIcons.Lyrics,
                     onClick = {
                         val path = exportDiagnostics(context, settings, library)
                         Toast.makeText(
@@ -314,7 +280,6 @@ fun MoreScreen(
                             if (path != null) "Saved to $path" else "Could not write log",
                             Toast.LENGTH_LONG,
                         ).show()
-                        showDebug = path != null
                     },
                 )
             }
@@ -392,11 +357,6 @@ fun MoreScreen(
                 )
             },
         )
-    }
-    if (showDebug) {
-        // No-op: the toast above already reports the export path. Kept as a state hook so
-        // the button can double as a "log written" indicator in a future build.
-        showDebug = false
     }
 }
 
@@ -573,63 +533,6 @@ private fun <T> SegmentedRow(
     }
 }
 
-@Composable
-private fun AccentPicker(selected: Int?, onSelect: (Int?) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Text("Custom Dynamic Color", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "Accent applied on top of the current theme",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AccentSwatch(
-                color = scheme.primary,
-                selected = selected == null,
-                onClick = { onSelect(null) },
-            )
-            AccentPresets.all.forEach { argb ->
-                AccentSwatch(
-                    color = Color(argb),
-                    selected = selected == argb,
-                    onClick = { onSelect(argb) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccentSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
-    val ring by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-        animationSpec = tween(180),
-        label = "accent-ring",
-    )
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .border(2.dp, ring, CircleShape)
-            .padding(3.dp)
-            .clip(CircleShape)
-            .background(color)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Icon(
-                Icons.Rounded.Check,
-                contentDescription = "Selected accent",
-                tint = Color(0xFF14161A),
-                modifier = Modifier.size(15.dp),
-            )
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------
 // App icon switching (activity-alias enable/disable)
 // ---------------------------------------------------------------------------------------
@@ -668,7 +571,7 @@ fun AppIconScreen(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(EchoIcons.Back, contentDescription = "Back")
             }
             Text("App icon", style = MaterialTheme.typography.titleLarge)
         }
@@ -787,8 +690,7 @@ private fun exportDiagnostics(
             appendLine("version=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("sdk=${android.os.Build.VERSION.SDK_INT}")
             appendLine("device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
-            appendLine("theme=${settings.themeStyle} dynamic=${settings.dynamicColor}")
-            appendLine("amoled=${settings.themeStyle == ThemeStyle.AMOLED}")
+            appendLine("theme=${settings.themeStyle}")
             appendLine("npDynamic=${settings.dynamicNowPlaying} shape=${settings.playPauseShape}")
             appendLine("animationSpeed=${settings.animationSpeed}")
             appendLine("eq=${settings.eqEnabled} preset=${settings.eqPreset}")

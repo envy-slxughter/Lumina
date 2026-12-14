@@ -1,5 +1,6 @@
 package com.lumina.music.ui.components
 
+import com.lumina.music.ui.icons.EchoIcons
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -136,10 +137,10 @@ fun PlaylistCover(
         )
     }
     val icon = when (playlist.kind) {
-        PlaylistKind.FAVORITES -> Icons.Rounded.Favorite
-        PlaylistKind.RECENT -> Icons.Rounded.QueueMusic
+        PlaylistKind.FAVORITES -> EchoIcons.HeartFilled
+        PlaylistKind.RECENT -> EchoIcons.Queue
         PlaylistKind.MOST_PLAYED -> Icons.Rounded.PlaylistPlay
-        PlaylistKind.USER -> Icons.Rounded.QueueMusic
+        PlaylistKind.USER -> EchoIcons.Queue
     }
     Box(
         modifier = modifier
@@ -222,7 +223,7 @@ fun SongRow(
             )
             IconButton(onClick = onFavoriteClick) {
                 Icon(
-                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    imageVector = if (isFavorite) EchoIcons.HeartFilled else EchoIcons.Heart,
                     contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
                     tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -247,7 +248,7 @@ fun SongRow(
                     )
                     DropdownMenuItem(
                         text = { Text("Add to queue") },
-                        leadingIcon = { Icon(Icons.Rounded.QueueMusic, contentDescription = null) },
+                        leadingIcon = { Icon(EchoIcons.Queue, contentDescription = null) },
                         onClick = {
                             menuOpen = false
                             onAddToQueue()
@@ -255,7 +256,7 @@ fun SongRow(
                     )
                     DropdownMenuItem(
                         text = { Text("Add to playlist") },
-                        leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, contentDescription = null) },
+                        leadingIcon = { Icon(EchoIcons.PlaylistAdd, contentDescription = null) },
                         onClick = {
                             menuOpen = false
                             onAddToPlaylist()
@@ -265,7 +266,7 @@ fun SongRow(
                         text = { Text(if (isFavorite) "Remove favorite" else "Favorite") },
                         leadingIcon = {
                             Icon(
-                                if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                if (isFavorite) EchoIcons.HeartFilled else EchoIcons.Heart,
                                 contentDescription = null,
                             )
                         },

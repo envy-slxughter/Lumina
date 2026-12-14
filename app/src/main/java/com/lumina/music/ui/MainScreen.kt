@@ -66,6 +66,7 @@ import com.lumina.music.data.settings.ThemeStyle
 import com.lumina.music.ui.components.FloatingNavPill
 import com.lumina.music.ui.components.MiniPlayer
 import com.lumina.music.ui.components.NavItem
+import com.lumina.music.ui.icons.EchoIcons
 import com.lumina.music.ui.components.NowPlayingHost
 import com.lumina.music.ui.components.SheetSpring
 import com.lumina.music.ui.screens.AlbumDetailScreen
@@ -112,8 +113,6 @@ fun MainScreen(
     settings: AppSettings,
     darkTheme: Boolean,
     onThemeStyle: (ThemeStyle) -> Unit,
-    onDynamicColor: (Boolean) -> Unit,
-    onAccent: (Int?) -> Unit,
     onDynamicNowPlaying: (Boolean) -> Unit,
     onPlayPauseShape: (String) -> Unit,
     onAnimationSpeed: (Float) -> Unit,
@@ -214,11 +213,11 @@ fun MainScreen(
 
     val navItems = remember {
         listOf(
-            NavItem("Home", Icons.Outlined.Home, Icons.Rounded.Home),
-            NavItem("Explore", Icons.Outlined.Explore, Icons.Rounded.Explore),
-            NavItem("Search", Icons.Rounded.Search),
-            NavItem("Library", Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
-            NavItem("More", Icons.Rounded.MoreHoriz),
+            NavItem("Home", EchoIcons.Home),
+            NavItem("Radio", EchoIcons.Radio),
+            NavItem("Search", EchoIcons.Search),
+            NavItem("Library", EchoIcons.Library),
+            NavItem("More", EchoIcons.More),
         )
     }
     val selectedNav by remember(sectionIndex, showSearch) {
@@ -237,11 +236,12 @@ fun MainScreen(
         derivedStateOf { uiState.search(uiState.query) }
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
+        Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = sectionIndex,
             transitionSpec = {
@@ -268,6 +268,8 @@ fun MainScreen(
                             }
                         },
                         onOpenLibrary = { sectionIndex = Section.LIBRARY.ordinal },
+                        onHistoryClick = { sectionIndex = Section.LIBRARY.ordinal },
+                        onSettingsClick = { sectionIndex = Section.MORE.ordinal },
                         onFavorite = onFavorite,
                         onPlayNext = onPlayNext,
                         onAddToQueue = onAddToQueue,
@@ -305,8 +307,6 @@ fun MainScreen(
                         settings = settings,
                         library = uiState,
                         onThemeStyle = onThemeStyle,
-                        onDynamicColor = onDynamicColor,
-                        onAccent = onAccent,
                         onDynamicNowPlaying = onDynamicNowPlaying,
                         onPlayPauseShape = onPlayPauseShape,
                         onAnimationSpeed = onAnimationSpeed,
@@ -533,6 +533,7 @@ fun MainScreen(
             onSeekToLyric = playerViewModel::seekTo,
             onAddToPlaylist = { currentSong?.let { pickerSong = it } },
             onSpeedChange = { speed, pitch -> playerViewModel.setPlaybackParameters(speed, pitch) },
+            onVolumeChange = playerViewModel::setVolume,
             playPauseShape = settings.playPauseShape,
             animationSpeed = settings.animationSpeed,
             lyricsAlignment = settings.lyricsAlignment,
@@ -540,6 +541,7 @@ fun MainScreen(
             onDragCollapse = { delta -> dragBy(delta) },
             onDragCollapseFinished = { settle(morph.value > 0.9f) },
         )
+        }
     }
 
     if (showSortSheet) {

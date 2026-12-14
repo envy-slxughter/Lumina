@@ -8,14 +8,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Visual themes offered on the Theme & Colors screen. */
+/** Lumina ships exactly two themes. Dark is the default. */
 enum class ThemeStyle(val label: String, val description: String) {
-    SYSTEM("Follow system", "Match the device day / night setting"),
-    LIGHT("Light", "Bright surfaces all day"),
     DARK("Dark", "Dim, easy on the eyes"),
-    AMOLED("AMOLED", "True black for OLED panels"),
-    MONOCHROME("Monochrome", "Greyscale light palette"),
-    MONOCHROME_OLED("Monochrome OLED", "Greyscale on true black"),
+    LIGHT("Light", "Bright surfaces all day"),
 }
 
 /** Named equalizer curves. Grouped in the UI exactly like the preset chip grids. */
@@ -59,8 +55,7 @@ object EqPresets {
 }
 
 data class AppSettings(
-    val themeStyle: ThemeStyle = ThemeStyle.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val themeStyle: ThemeStyle = ThemeStyle.DARK,
     val eqEnabled: Boolean = false,
     val eqPreset: String = "Flat",
     val eqBass: Int = 0,
@@ -74,9 +69,12 @@ data class AppSettings(
     val animationSpeed: Float = 1f,
     val lyricsAlignment: String = LyricsAlignment.CENTER,
     val lyricsFontScale: Float = 1f,
-    /* Appearance */
-    val accentArgb: Int? = null,
 )
+
+object AppIcons {
+    const val DEFAULT_ID = "default"
+    val ids = listOf("default", "aurora", "prism", "mono")
+}
 
 object PlayPauseShapes {
     const val SCALLOP = "scallop"
@@ -91,21 +89,6 @@ object LyricsAlignment {
     val all = listOf(CENTER, START, END)
 }
 
-object AccentPresets {
-    /** Curated accents - all pass contrast checks against the dark surfaces. */
-    val all: List<Int> = listOf(
-        0xFFB9A6FF.toInt(),
-        0xFF9AE6C8.toInt(),
-        0xFFFFB4C8.toInt(),
-        0xFFA8C7FF.toInt(),
-        0xFFFFD59A.toInt(),
-    )
-}
-
-object AppIcons {
-    const val DEFAULT_ID = "default"
-    val ids = listOf("default", "aurora", "prism", "mono")
-}
 
 /**
  * Single source of truth for appearance + audio processing options. Persisted in
@@ -120,8 +103,6 @@ class SettingsStore @Inject constructor(
 
     private val _settings = MutableStateFlow(read())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
-
-    fun setDynamicColor(enabled: Boolean) = update(KEY_DYNAMIC, enabled) { copy(dynamicColor = enabled) }
 
     fun setThemeStyle(style: ThemeStyle) = update(KEY_THEME, style.name) { copy(themeStyle = style) }
 
@@ -146,13 +127,6 @@ class SettingsStore @Inject constructor(
         val v = scale.coerceIn(0.8f, 1.5f)
         prefs.edit().putFloat(KEY_LYRICS_SCALE, v).apply()
         _settings.value = _settings.value.copy(lyricsFontScale = v)
-    }
-
-    fun setAccentArgb(argb: Int?) {
-        val editor = prefs.edit()
-        if (argb == null) editor.remove(KEY_ACCENT) else editor.putInt(KEY_ACCENT, argb)
-        editor.apply()
-        _settings.value = _settings.value.copy(accentArgb = argb)
     }
 
     fun setEqEnabled(enabled: Boolean) = update(KEY_EQ_ON, enabled) { copy(eqEnabled = enabled) }
@@ -190,10 +164,9 @@ class SettingsStore @Inject constructor(
     }
 
     private fun read(): AppSettings = AppSettings(
-        themeStyle = runCatching {
-            ThemeStyle.valueOf(prefs.getString(KEY_THEME, ThemeStyle.SYSTEM.name).orEmpty())
-        }.getOrDefault(ThemeStyle.SYSTEM),
-        dynamicColor = prefs.getBoolean(KEY_DYNAMIC, true),
+        themeStyle = ThemeStyle.entries.firstOrNull {
+            it.name == prefs.getString(KEY_THEME, ThemeStyle.DARK.name)
+        } ?: ThemeStyle.DARK,
         eqEnabled = prefs.getBoolean(KEY_EQ_ON, false),
         eqPreset = prefs.getString(KEY_EQ_PRESET, "Flat").orEmpty(),
         eqBass = prefs.getInt(KEY_EQ_BASS, 0),
@@ -206,13 +179,11 @@ class SettingsStore @Inject constructor(
         animationSpeed = prefs.getFloat(KEY_NP_ANIM, 1f),
         lyricsAlignment = prefs.getString(KEY_LYRICS_ALIGN, LyricsAlignment.CENTER).orEmpty(),
         lyricsFontScale = prefs.getFloat(KEY_LYRICS_SCALE, 1f),
-        accentArgb = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null,
     )
 
     private companion object {
         const val PREFS_NAME = "lumina_settings"
         const val KEY_THEME = "theme_style"
-        const val KEY_DYNAMIC = "dynamic_color"
         const val KEY_ICON = "app_icon"
         const val KEY_EQ_ON = "eq_enabled"
         const val KEY_EQ_PRESET = "eq_preset"
@@ -225,6 +196,5 @@ class SettingsStore @Inject constructor(
         const val KEY_NP_ANIM = "np_anim"
         const val KEY_LYRICS_ALIGN = "lyrics_align"
         const val KEY_LYRICS_SCALE = "lyrics_scale"
-        const val KEY_ACCENT = "accent_argb"
     }
 }

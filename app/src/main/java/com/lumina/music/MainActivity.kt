@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,9 +54,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lumina.music.data.settings.SettingsStore
 import com.lumina.music.ui.MainScreen
-import androidx.compose.foundation.isSystemInDarkTheme
 import com.lumina.music.data.settings.ThemeStyle
 import com.lumina.music.ui.theme.LuminaTheme
+import com.lumina.music.ui.theme.isDarkTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -68,24 +70,37 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by settingsStore.settings.collectAsStateWithLifecycle()
-            val systemDark = isSystemInDarkTheme()
-            val darkTheme = when (settings.themeStyle) {
-                ThemeStyle.SYSTEM -> systemDark
-                ThemeStyle.LIGHT -> false
-                else -> true
+            val darkTheme = isDarkTheme(settings.themeStyle)
+
+            // Keep the status / navigation bar icon colours in step with the theme so
+            // they never vanish against the content behind them.
+            LaunchedEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT,
+                        )
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT,
+                        )
+                    },
+                )
             }
-            LuminaTheme(
-                themeStyle = settings.themeStyle,
-                dynamicColor = settings.dynamicColor,
-                accentArgb = settings.accentArgb,
-            ) {
+
+            LuminaTheme(themeStyle = settings.themeStyle) {
                 AudioPermissionGate {
                     MainScreen(
                         settings = settings,
                         darkTheme = darkTheme,
                         onThemeStyle = settingsStore::setThemeStyle,
-                        onDynamicColor = settingsStore::setDynamicColor,
-                        onAccent = settingsStore::setAccentArgb,
                         onDynamicNowPlaying = settingsStore::setDynamicNowPlaying,
                         onPlayPauseShape = settingsStore::setPlayPauseShape,
                         onAnimationSpeed = settingsStore::setAnimationSpeed,

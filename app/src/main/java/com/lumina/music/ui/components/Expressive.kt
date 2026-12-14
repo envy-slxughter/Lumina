@@ -1,5 +1,6 @@
 package com.lumina.music.ui.components
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
@@ -220,7 +221,7 @@ fun ScallopedPlayButton(
             }
         }
         Icon(
-            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            imageVector = if (isPlaying) EchoIcons.Pause else EchoIcons.Play,
             contentDescription = if (isPlaying) "Pause" else "Play",
             tint = contentColor,
             modifier = Modifier.size(size * 0.40f),

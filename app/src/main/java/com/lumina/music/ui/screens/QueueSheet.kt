@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -141,7 +142,7 @@ fun QueueSheet(
                 }
                 CircleAction(onClick = onToggleFavorite) {
                     Icon(
-                        if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        if (isFavorite) EchoIcons.HeartFilled else EchoIcons.Heart,
                         contentDescription = "Favorite",
                         tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp),
@@ -186,7 +187,7 @@ fun QueueSheet(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
             ) {
                 SegmentPill(
-                    icon = Icons.Rounded.Shuffle,
+                    icon = EchoIcons.Shuffle,
                     label = "Shuffle",
                     active = shuffle,
                     onClick = onShuffle,
@@ -194,9 +195,9 @@ fun QueueSheet(
                 )
                 SegmentPill(
                     icon = if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) {
-                        Icons.Rounded.RepeatOne
+                        EchoIcons.RepeatOne
                     } else {
-                        Icons.Rounded.Repeat
+                        EchoIcons.Repeat
                     },
                     label = when (repeatMode) {
                         androidx.media3.common.Player.REPEAT_MODE_ONE -> "One"
@@ -208,7 +209,7 @@ fun QueueSheet(
                     modifier = Modifier.weight(1f),
                 )
                 SegmentPill(
-                    icon = Icons.Rounded.Radio,
+                    icon = EchoIcons.Radio,
                     label = "Radio",
                     active = false,
                     onClick = onRadio,

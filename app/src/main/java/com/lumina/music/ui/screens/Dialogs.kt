@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,7 +130,7 @@ fun SleepTimerSheet(
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                 ) {
                     Icon(
-                        imageVector = if (option.minutes == 0) Icons.Rounded.DarkMode else Icons.Rounded.Timer,
+                        imageVector = if (option.minutes == 0) Icons.Rounded.DarkMode else EchoIcons.SleepTimer,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                     )

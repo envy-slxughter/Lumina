@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,10 +99,10 @@ fun LibraryHeader(
                 }
             }
             IconButton(onClick = onSearchClick) {
-                Icon(Icons.Rounded.Search, contentDescription = "Search")
+                Icon(EchoIcons.Search, contentDescription = "Search")
             }
             IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                Icon(EchoIcons.Settings, contentDescription = "Settings")
             }
         }
         if (sort != null && onSortClick != null) {
@@ -143,7 +144,7 @@ fun SongsScreen(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 0.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 0.dp, bottom = 168.dp),
         ) {
             if (showHeader) item(key = "header") {
                 LibraryHeader(
@@ -163,7 +164,7 @@ fun SongsScreen(
             if (songs.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
-                        icon = Icons.Rounded.LibraryMusic,
+                        icon = EchoIcons.Library,
                         title = "No songs yet",
                         message = "Audio files in your device library (MP3, FLAC, WAV, OGG, M4A) will appear here.",
                     )
@@ -263,7 +264,7 @@ fun AlbumsScreen(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 168.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -336,7 +337,7 @@ fun ArtistsScreen(
     onSettingsClick: () -> Unit,
     showHeader: Boolean = true,
 ) {
-    LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 168.dp)) {
         if (showHeader) item {
             LibraryHeader(
                 title = "Artists",
@@ -409,7 +410,7 @@ fun PlaylistsScreen(
 ) {
     val smart = state.playlists.filter { it.isSmart }
     val custom = state.playlists.filter { !it.isSmart }
-    LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 168.dp)) {
         if (showHeader) item {
             LibraryHeader(
                 title = "Playlists",
@@ -517,12 +518,17 @@ fun LibraryHubScreen(
                 .fillMaxWidth()
                 .padding(start = 22.dp, end = 10.dp, top = 16.dp, bottom = 4.dp),
         ) {
-            Text("Library", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f))
+            Text(
+                "Library",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
             IconButton(onClick = onSearchClick) {
-                Icon(Icons.Rounded.Search, contentDescription = "Search")
+                Icon(EchoIcons.Search, contentDescription = "Search")
             }
             IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                Icon(EchoIcons.Settings, contentDescription = "Settings")
             }
         }
         Row(

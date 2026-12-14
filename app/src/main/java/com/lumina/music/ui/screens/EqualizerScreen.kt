@@ -1,5 +1,6 @@
 package com.lumina.music.ui.screens
 
+import com.lumina.music.ui.icons.EchoIcons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -95,7 +96,7 @@ fun EqualizerScreen(
                 .padding(horizontal = 4.dp, vertical = 4.dp),
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(EchoIcons.Back, contentDescription = "Back")
             }
             Text("Equalizer", style = MaterialTheme.typography.titleLarge)
         }
@@ -118,7 +119,7 @@ fun EqualizerScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
-                    Icon(Icons.Rounded.Equalizer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(EchoIcons.Equalizer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Equalizer", style = MaterialTheme.typography.titleMedium)
@@ -321,7 +322,7 @@ private fun IconSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                imageVector = if (checked) Icons.Rounded.Check else EchoIcons.Close,
                 contentDescription = null,
                 tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.size(14.dp),

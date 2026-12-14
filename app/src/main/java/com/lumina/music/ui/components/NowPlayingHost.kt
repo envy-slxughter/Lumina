@@ -54,6 +54,7 @@ fun NowPlayingHost(
     onSeekToLyric: (Long) -> Unit,
     onAddToPlaylist: () -> Unit,
     onSpeedChange: (speed: Float, pitch: Float) -> Unit,
+    onVolumeChange: (Float) -> Unit = {},
     playPauseShape: String = com.lumina.music.data.settings.PlayPauseShapes.SCALLOP,
     animationSpeed: Float = 1f,
     lyricsAlignment: String = com.lumina.music.data.settings.LyricsAlignment.CENTER,
@@ -113,6 +114,7 @@ fun NowPlayingHost(
                 onSeekToLyric = onSeekToLyric,
                 onAddToPlaylist = onAddToPlaylist,
                 onSpeedChange = onSpeedChange,
+                onVolumeChange = onVolumeChange,
                 playPauseShape = playPauseShape,
                 animationSpeed = animationSpeed,
                 lyricsAlignment = lyricsAlignment,
@@ -138,4 +140,4 @@ fun NowPlayingHost(
 }
 
 /** Spring used when the sheet settles open or closed. */
-val SheetSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 380f)
+val SheetSpring = spring<Float>(dampingRatio = 0.85f, stiffness = 380f)
